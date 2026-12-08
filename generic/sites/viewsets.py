@@ -1395,6 +1395,44 @@ class ResourceViewSet(
 
         return {"message": message, "level": "success", "count": count}
 
+    # -- deferred messages -------------------------------------------------
+
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path=r"messages/(?P<message>[a-z0-9][a-z0-9-]*)",
+        url_name="message",
+    )
+    def resource_message(self, request: Any, message: str = "") -> Response:
+        """A message of the resource's own its list page fills in once
+        it is drawn (``generic.sites.deferred``)."""
+        payload, status = self.resource.answer_deferred_message(
+            request, message
+        )
+
+        return Response(payload, status=status)
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path=r"messages/(?P<message>[a-z0-9][a-z0-9-]*)",
+        url_name="record-message",
+    )
+    def record_message(
+        self,
+        request: Any,
+        pk: Any = None,
+        message: str = "",
+    ) -> Response:
+        """A message of this record its pages fill in once drawn."""
+        # Through the queryset and the view permission, as any reading.
+        obj = self.get_object()
+        payload, status = self.resource.answer_deferred_message(
+            request, message, obj
+        )
+
+        return Response(payload, status=status)
+
     # -- transitions -------------------------------------------------------
 
     @action(

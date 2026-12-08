@@ -112,6 +112,8 @@ generic/
 │   ├── auto.py             AutoResource, auto(): a resource worked out from the model
 │   ├── pages.py            @page, ResourcePage, ResourcePageView, PagesMixin: pages of a
 │   │                       resource's own (any content) at its address, guarded, framed
+│   ├── deferred.py         @deferred_message, DeferredMessage: a message a page fills in
+│   │                       once drawn (resource's, record's; background via operations)
 │   ├── form_pages.py       FormPageView, ResourceFormPageView, FormViewMixin: any
 │   │                       serializer drawn as a form, posted back to the page (§5.28)
 │   ├── data.py             DataResource, register_data: a list and a page per row for
@@ -251,7 +253,8 @@ generic/
 ├── testing/                PageSweep (pytest + pytest-django): a project's pages swept
 ├── views/                  classic server-rendered views: GenericListView, GenericDetailView,
 │                           GenericCreateView, GenericUpdateView, GenericDeleteView, DataTableView;
-│                           mixins.py (PageMixin...), toolbar.py (ToolbarItem, Breadcrumb)
+│                           mixins.py (PageMixin...), toolbar.py (ToolbarItem, Breadcrumb),
+│                           deferred.py (DeferredMessagesMixin: a view's own deferred messages)
 ├── templatetags/
 │   ├── generic_ui.py       {% icon %}, {% generic_chrome %}, {% generic_chart %}
 │   └── generic_tags.py     query-string and ordering helpers
@@ -273,6 +276,8 @@ generic/
     ├── js/events.js        Generic.events: the shared WebSocket
     ├── js/operations.js    Generic.operations: an answer's report tree as a
     │                       card, followed until the run ends (§13g)
+    ├── js/deferred.js      Generic.deferred: asks for each deferred-message placeholder,
+    │                       draws the answer, waits for operation.finished (§5.30)
     ├── js/dialogs.js       Generic.dialogs.confirm/alert
     ├── js/ui.js            Alpine: themeMenu, appearanceEditor, notificationBell,
     │                       commandPalette, watchControl, apiResource
@@ -2293,6 +2298,75 @@ ticket), `docs/form-pages.md`. As a popup (`_popup`, e.g. in
 `submitted` posts `generic:relation-saved` instead of redirecting; the
 answer carries `id`/`_label` when `form_valid` returns a record.
 
+### 5.30 Deferred messages (`@deferred_message`)
+
+What a page should say but costs time to work out: declared as a
+method, drawn as a placeholder under the page's title, asked for by
+`js/deferred.js` once the page is there, replaced by what the method
+returned. `generic/sites/deferred.py`, `docs/deferred-messages.md`.
+
+```python
+from generic.reports import Report
+from generic.sites import deferred_message
+
+class TicketResource(ModelResource):
+    @deferred_message(_("Checking the stock..."))           # on=("summary",)
+    def stock(self, request, ticket):
+        return Report(...)        # | "sentence" | ("sentence", level) | {"message", "level"} | None
+
+    @deferred_message(_("Counting..."), detail=False)       # on=("list",)
+    def overdue(self, request): ...
+
+    @deferred_message(_("..."), on=("summary", "change", "timeline"),
+                      when=lambda request, ticket: ticket.is_open,  # or a method name
+                      permission="change", background=True)
+    def heavy(self, request, ticket): ...
+```
+
+- `on`: a record's message `summary` / `change` / a record page's name;
+  a resource's (`detail=False`) `list` / a resource page's name. Checked
+  at registration (`check_deferred_messages`). `name` = method name with
+  dashes.
+- Who: resource view permission + `permission` + `when`;
+  `get_deferred_messages(request, place, obj=None)` per request (keep
+  `super()`); placeholders from `get_deferred_placeholders(...)` in the
+  views' context `deferred_messages` (list, summary, change form,
+  `ResourcePageView`). Hidden = `{"empty": true}`; `None` = placeholder
+  removed; an exception = logged, *could not be worked out*.
+- `trigger="click"` (`button=` its label, *Show* by default): the
+  placeholder is the text and a button, asked for when pressed (again
+  after); any `[data-deferred-ask="<name>"]` on the page asks it too;
+  `Generic.deferred.ask(el)`. `trigger` other than load/click refused.
+- Endpoint: `messages/<name>/`, `<pk>/messages/<name>/` (record through
+  `get_object()`), 403/404 as reading.
+- `background=True`: `start_operation("generic.deferred_message",
+  path=, query=, name=)` - registered in `ready()`, `report=("page",)`;
+  answers `202 {pending, operation}`; the worker resolves the path again
+  (a resource's endpoint: `func.cls.resource`; a view: `view_class` +
+  `view_initkwargs`) and calls the method with a request for the run's
+  user; the payload travels in `run.results[0]["deferred"]`, drawn on
+  `operation.finished`. Without the WebSocket the placeholder says so.
+- A view of the project's own: `generic.views.deferred.DeferredMessagesMixin`
+  (before the Django view class; refused otherwise), methods `(self)`,
+  `when=callable(view)` or a method name, `get_deferred_messages()`; the
+  page's address answers `?_deferred=<name>` after `dispatch`, in place of
+  `get()`; `prepare_deferred_message()` sets `self.object`.
+  `ResourcePageView` has it (own messages + the resource's `on=` its
+  name).
+- Templates: `generic/base.html` `{% block deferred_messages %}{%
+  deferred_messages %}{% endblock %}` under the title; empty it and place
+  `{% deferred_message "name" %}` (`generic_ui`) to put one elsewhere.
+  `generic/components/deferred_messages.html`: `.callout.deferred-message`
+  `[data-deferred-url]`. JS: `Generic.deferred.load(el)`, event
+  `generic:deferred`; placeholders added later are asked too. A drawn
+  message has a close cross (`.deferred-message__close`, event
+  `generic:deferred-dismissed`), never a placeholder still waiting.
+- Example: `TicketResource.other_open` (summary + change, a report with
+  links, `None` when none), `TicketResource.compare_time` (on a click),
+  `TicketResource.overdue` (list),
+  `TicketTimelineView.workload` (the page's own, background). Tests:
+  `tests/sites/test_deferred_messages.py`.
+
 ### 5.29 Locking records (`lock`)
 
 ```python
@@ -2374,6 +2448,7 @@ API (route names `site:api_<app>_<model>-<action>`):
 | `GET/POST .../bulk-edit/` | where `bulk_edit_fields` is declared: the dialog's fields; `{ids or all, "changes": {name: {"mode", "value"}}, "commit"}` (§5.21) |
 | `GET .../import/schema/`, `.../import/template/`, `POST .../import/` | where `imports` is declared (§5.15) |
 | `GET .../<pk>/transitions/`, `POST .../<pk>/transitions/<name>/` | where `transitions` is declared (§5.16) |
+| `GET .../messages/<name>/`, `GET .../<pk>/messages/<name>/` | a deferred message of the resource / of the record: `{message, level, report, counts}`, `{empty: true}`, or `202` + `operation` in the background (§5.30) |
 | `GET .../autocomplete/` | `?q=&page=` or `?ids=1,2` |
 | `GET .../charts/<name>/` | chart payload, `?period=` + table params |
 | `GET .../trees/<name>/` | one level of a tree: `node` (none = roots), `root`, `direction` down/up, `offset`, `limit` (≤ 500), `q`, `path`; `find`, or the table's `filters` / `search`, searches every level (§5.18) |

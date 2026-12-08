@@ -265,6 +265,7 @@ See [Pages of a resource's own](docs/pages.md).
 - [Trash and access log](docs/trash.md) — deleted records kept to be restored, who opened what and downloaded which file
 - [Personal data (GDPR)](docs/privacy.md) — `personal_data` on a resource: where personal data lives, one person's export, their anonymization (history included), retention periods
 - [Tasks](docs/tasks.md) — declaring one, the four steps, the runs, Celery Beat schedules
+- [Deferred messages](docs/deferred-messages.md) — `@deferred_message`: what a page says once the slow work behind it is done, drawn under its title after the page; on a record's page, its form, the list, a page of the resource or a view of the project's own, in the request or the background
 - [Operations and reports](docs/operations.md) — the work behind a button, in the request or the background, answered with a tree of messages that fold
 - [Planned restarts](docs/maintenance.md) — announcing one, the three warnings, restarting the server
 - [Server status](docs/status.md) — processors, memory, disks and every service of this server, and of the other servers it watches, on one page

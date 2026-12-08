@@ -1068,6 +1068,68 @@ a.tag:focus-visible {
   margin-top: 0.1rem;
 }
 
+/* -- Deferred messages ------------------------------------------------
+   A callout per message a page fills in once it is drawn (deferred.js):
+   a spinner and the placeholder, then the message's icon, its text and
+   its report (the toast's own tree). */
+
+.deferred-messages {
+  display: flex;
+  flex-direction: column;
+}
+
+.deferred-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.deferred-message > .icon,
+.deferred-message__spinner {
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+}
+
+.deferred-message__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The toast's tree, in a callout: no bullets of the callout's lists. */
+.deferred-message__body .report {
+  margin-top: var(--space-2);
+  padding-left: 0;
+  list-style: none;
+  color: var(--text-primary);
+}
+
+.deferred-message__body .report--nested {
+  padding-left: var(--space-5);
+}
+
+/* On demand (trigger="click"): what pressing does, then the button. */
+.deferred-message--ask {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.deferred-message__body > .deferred-message__button {
+  margin-top: var(--space-2);
+}
+
+/* The cross: once the message is there, at the end of its line. */
+.deferred-message__close {
+  flex: 0 0 auto;
+  margin: -0.25rem -0.5rem -0.25rem auto;
+  color: inherit;
+}
+
+.deferred-message__note {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
 /* -- Toasts ------------------------------------------------------------ */
 
 .toasts {

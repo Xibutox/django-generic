@@ -74,6 +74,11 @@ class GenericConfig(AppConfig):
 
         retention.register_task()
 
+        # The operation a background deferred message runs as.
+        from generic.sites import deferred
+
+        deferred.register_task()
+
         # After them, so the framework's own screens come last in the
         # navigation: what the project declared is what it opens on.
         from generic.access.resources import register_screens as accesses
