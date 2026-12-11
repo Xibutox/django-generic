@@ -3010,3 +3010,19 @@ msgstr "« %(title)s » et ses sous-pages (%(count)s) vont à la fin du menu de 
 #: generic/static/generic/js/wiki.js
 msgid "“%(title)s” goes to the end of the other wiki's menu, with its history. Its old address leads to it."
 msgstr "« %(title)s » va à la fin du menu de l’autre wiki, avec son historique. Son ancienne adresse y mène."
+
+#: generic/static/generic/js/deferred.js
+msgid "It is worked out in the background: open the page again in a moment to read it."
+msgstr "Il est établi en arrière-plan : rouvrez la page dans un instant pour le lire."
+
+#: generic/static/generic/js/deferred.js
+msgid "This message could not be worked out."
+msgstr "Ce message n'a pas pu être établi."
+
+#: generic/static/generic/js/deferred.js
+msgid "Working..."
+msgstr "En cours..."
+
+#: generic/static/generic/js/deferred.js
+msgid "Again"
+msgstr "Recommencer"

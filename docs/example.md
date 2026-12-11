@@ -526,6 +526,17 @@ Sign in as `guest`, who may see neither customers nor tickets: no
 button, no navigation entry, and a refusal at the address. See
 [Pages of a resource's own](pages.md).
 
+**Messages filled in after the page.** Open a ticket whose customer
+has other open tickets: the page is there at once, and a moment later a
+callout under the title lists those tickets, the overdue ones as
+warnings, each a link - or goes when there are none. The same message
+is on the ticket's form, with a *Compare* button that works out, only
+when pressed, the ticket's time against its team's closed tickets.
+The tickets' list says how many are overdue;
+a ticket's *Timeline* adds up the time logged by agent, worked out in
+the background and drawn when the run ends (with the WebSocket). See
+[Deferred messages](deferred-messages.md).
+
 **Forms that are not a record's.** Three form pages, in
 `example/form_pages.py`, drawn like every form - sections, widgets,
 errors beside their fields, dark theme, French:

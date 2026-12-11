@@ -223,6 +223,10 @@
         </div>
       {% endblock %}
 
+      {# Messages worked out once the page is drawn (deferred.js); a  #}
+      {# page placing them itself empties this block.                  #}
+      {% block deferred_messages %}{% deferred_messages %}{% endblock %}
+
       {% block content %}{% endblock %}
     </main>
 
@@ -246,6 +250,7 @@
   <script src="{% static 'generic/js/core.js' %}" defer></script>
   <script src="{% static 'generic/js/events.js' %}" defer></script>
   <script src="{% static 'generic/js/operations.js' %}" defer></script>
+  <script src="{% static 'generic/js/deferred.js' %}" defer></script>
   <script src="{% static 'generic/js/dialogs.js' %}" defer></script>
   <script src="{% static 'generic/js/access.js' %}" defer></script>
   <script src="{% static 'generic/js/ui.js' %}" defer></script>
