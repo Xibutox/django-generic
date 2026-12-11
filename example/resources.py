@@ -248,6 +248,10 @@ class TicketResource(ModelResource):
     # leaves it unassigned. Saving checks it, whatever sent it.
     forwards = (Forward("assignee", on="team", lookup="team"),)
 
+    # The assignee's "+" adds an agent to the team chosen: its form
+    # opens with that team, and the form asks for a team first.
+    form_overrides = {"assignee": {"relatedCreateForward": "team"}}
+
     # What a selection of tickets may be given at once, from the list's
     # selection bar: *Edit the selected tickets*. Tags are added to or
     # removed from each ticket's own; the status, again, keeps to its

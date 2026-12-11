@@ -142,3 +142,24 @@ def test_an_assignee_follows_the_team(signed_in, desk):
     ticket.refresh_from_db()
     assert ticket.team.name == "Infrastructure"
     assert ticket.assignee.name == "Yanis Bertrand"
+
+
+def test_an_added_assignee_joins_the_team_chosen(signed_in, desk, console):
+    """``relatedCreateForward``: the assignee's "+" opens the agent form
+    with the ticket's team, and asks for a team when none is chosen."""
+    page = signed_in
+    page.goto(ADD)
+    add = field(page, "assignee").get_by_role(
+        "button", name="Add another agent", exact=True
+    )
+
+    add.click()
+    expect(page.locator(".toast")).to_contain_text("Select a record first.")
+
+    pick(page, "team", "Infra", "Infrastructure")
+    with page.expect_popup() as opened:
+        add.click()
+
+    popup = opened.value
+    team = popup.locator('.sf-field[data-field="team"] .select2-selection')
+    expect(team).to_contain_text("Infrastructure")

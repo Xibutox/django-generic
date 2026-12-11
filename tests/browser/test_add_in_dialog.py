@@ -97,3 +97,34 @@ def test_a_modifier_click_still_opens_the_page(page, admin, sign_in, stock):
 
     expect(page.locator("dialog.dialog--frame")).to_have_count(0)
     assert "/example/equipment/add/" in opened.value.url
+
+
+def test_a_related_record_is_added_in_a_dialog_over_the_dialog(
+    page, admin, sign_in, stock
+):
+    """The supplier's "+" of a form already in a dialog opens another
+    dialog over it, and the supplier saved there is chosen."""
+    sign_in(admin)
+    page.goto("/example/equipment/")
+    page.locator(".toolbar a[data-record-dialog]").first.click()
+
+    form = page.frame_locator("dialog.dialog--frame iframe")
+    form.get_by_role("textbox", name="Name", exact=True).fill("Dock")
+    form.get_by_role("textbox", name="Serial number", exact=True).fill("D-1")
+    supplier = form.locator('.sf-field[data-field="supplier"]')
+    supplier.get_by_role("button", name="Add another supplier").click()
+
+    nested = form.frame_locator("dialog.dialog--frame iframe")
+    nested.get_by_role("textbox", name="Name", exact=True).fill("Globex")
+    nested.get_by_role("button", name="Create", exact=True).click()
+
+    expect(form.locator("dialog.dialog--frame")).to_have_count(0)
+    expect(supplier.locator(".select2-selection")).to_contain_text("Globex")
+    expect(form.get_by_role("textbox", name="Name", exact=True)).to_have_value(
+        "Dock"
+    )
+    form.get_by_role("button", name="Create", exact=True).click()
+
+    expect(page.locator("dialog.dialog--frame")).to_have_count(0)
+    equipment = Equipment.objects.get(serial_number="D-1")
+    assert equipment.supplier.name == "Globex"

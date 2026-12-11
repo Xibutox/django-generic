@@ -403,6 +403,14 @@ class TestFormSchema:
             "/example/team/{id}/change/"
         )
 
+    def test_an_added_assignee_joins_the_team_chosen(self, admin_client):
+        schema = self.schema(admin_client)
+        assignee = self.field(schema, "assignee")
+
+        assert assignee["relatedCreateForward"] == "team"
+        assert assignee["forward"]["on"] == "team"
+        assert self.field(schema, "team").get("relatedCreateForward") is None
+
     def test_a_computed_value_is_read_only(self, worker_client):
         assert self.field(self.schema(worker_client), "age")["readOnly"]
 
