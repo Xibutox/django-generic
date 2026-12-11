@@ -289,6 +289,7 @@ def with_context(
     else:
         options.pop("editable", None)
         options.pop("editableUrl", None)
+        options.pop("editableQuestions", None)
 
     added = add_options(resource, request, context)
 

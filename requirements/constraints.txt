@@ -176,7 +176,7 @@ faker==40.63.0
     # via
     #   django-generic
     #   factory-boy
-filelock==4.3.3
+filelock==4.5.0
     # via
     #   cachecontrol
     #   python-discovery

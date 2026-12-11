@@ -1331,10 +1331,16 @@ class ModelResource(PagesMixin, DeferredMessagesMixin):
         if not described:
             return {}
 
-        return {
+        options: dict[str, Any] = {
             "editable": described,
             "editableUrl": self.get_cells_url_template(),
         }
+
+        # Only then: a table that never asks saves a request per cell.
+        if self.asks_cell_questions():
+            options["editableQuestions"] = True
+
+        return options
 
     def get_table_config(
         self,
@@ -2575,6 +2581,46 @@ class ModelResource(PagesMixin, DeferredMessagesMixin):
         from generic.sites.editable import write
 
         write(self, request, obj, changes)
+
+    def get_cell_questions(
+        self,
+        request: Any,
+        obj: Any,
+        changes: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        """What to ask the reader before these cells are written.
+
+        ``changes`` is what ``save_editable`` will receive: the raw
+        values sent, by public column name. Each question is a dict,
+        ``{"name", "label", "type": "boolean", "default", "help"}``
+        (``help`` optional); the table shows one toggle per question
+        before it writes, and the answers reach ``save_editable`` as
+        ``request.cell_answers``, ``{name: bool}``. A write that does
+        not answer is refused (409), so an API client cannot skip
+        them. Nothing asked by default::
+
+            def get_cell_questions(self, request, obj, changes):
+                if changes.get("status") != "closed":
+                    return []
+
+                return [{
+                    "name": "notify",
+                    "label": _("Tell the customer?"),
+                    "type": "boolean",
+                    "default": True,
+                }]
+        """
+        return []
+
+    def asks_cell_questions(self) -> bool:
+        """Whether ``get_cell_questions`` is this resource's own: the
+        table then asks the server before each write, and only then."""
+        declared = type(self).get_cell_questions
+
+        return (
+            declared is not ModelResource.get_cell_questions
+            or "get_cell_questions" in vars(self)
+        )
 
     def create_editable(
         self,

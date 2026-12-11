@@ -566,8 +566,11 @@ buttons narrow it to one team (`/demo/teams/<pk>/triage/`, the grid's
 argument), and a row added there starts in that team, with the next
 reference filled in. Close a ticket: it stays on screen until the grid
 reloads, because the grid says which rows are shown, not which may be
-written. `TicketResource.grids` and `example/views.py` are the whole
-of it.
+written. Raise a ticket to *Urgent*: the grid asks first whether to
+note it on the ticket (`TicketResource.get_cell_questions`); *Cancel*
+puts the priority back, *Confirm* writes it, and a comment says who
+made it urgent. `TicketResource.grids` and `example/views.py` are the
+whole of it.
 
 **On a customer.** Open `/example/customer/1/` and look at the tab bar:
 six related tables and the history, more than it can draw. The ones

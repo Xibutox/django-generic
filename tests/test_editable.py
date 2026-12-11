@@ -709,3 +709,239 @@ class TestTheEditButton:
             resource.list_editable = False
 
         assert options["grid"] is True
+
+
+def questions(pk: int) -> str:
+    return f"/api/example/timeentry/{pk}/cells/questions/"
+
+
+@pytest.fixture
+def asking():
+    """The timesheet asks whether to tell the agent when hours change,
+    and keeps what ``save_editable`` was told."""
+    resource = site.get_resource(TimeEntry)
+    seen: dict = {}
+
+    def get_cell_questions(request, obj, changes):
+        seen["changes"] = changes
+
+        if "hours" not in changes:
+            return []
+
+        return [
+            {
+                "name": "notify",
+                "label": "Tell the agent?",
+                "type": "boolean",
+                "default": True,
+                "help": "They get an email.",
+            }
+        ]
+
+    original = resource.save_editable
+
+    def save_editable(request, obj, changes):
+        seen["answers"] = request.cell_answers
+        seen["saved"] = changes
+        original(request, obj, changes)
+
+    resource.get_cell_questions = get_cell_questions
+    resource.save_editable = save_editable
+
+    try:
+        yield seen
+    finally:
+        del resource.get_cell_questions
+        del resource.save_editable
+
+
+class TestQuestionsBeforeAWrite:
+    """``get_cell_questions``: asked before a cell is written, answered
+    under ``_answers``, and never skipped."""
+
+    def test_nothing_asked_by_default_and_the_cell_is_written(
+        self, admin_client, entry
+    ):
+        asked = admin_client.post(
+            questions(entry.pk),
+            {"hours": "2.00"},
+            content_type="application/json",
+        )
+        response = patch(admin_client, cells(entry.pk), {"hours": "2.00"})
+        entry.refresh_from_db()
+
+        assert asked.status_code == 200
+        assert asked.json() == {"questions": []}
+        assert response.status_code == 200
+        assert entry.hours == Decimal("2.00")
+
+    def test_the_table_is_told_only_when_the_resource_asks(
+        self, admin_user, asking
+    ):
+        assert config_for(admin_user, editable=True)["editableQuestions"]
+
+    def test_the_table_is_told_nothing_by_default(self, admin_user):
+        assert "editableQuestions" not in config_for(admin_user, editable=True)
+
+    def test_the_endpoint_returns_the_questions(
+        self, admin_client, entry, asking
+    ):
+        response = admin_client.post(
+            questions(entry.pk),
+            {"hours": "2.00"},
+            content_type="application/json",
+        )
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "questions": [
+                {
+                    "name": "notify",
+                    "label": "Tell the agent?",
+                    "type": "boolean",
+                    "default": True,
+                    "help": "They get an email.",
+                }
+            ]
+        }
+        # Keyed as save_editable would see them.
+        assert asking["changes"] == {"hours": "2.00"}
+
+    def test_a_write_that_does_not_answer_is_refused(
+        self, admin_client, entry, asking
+    ):
+        response = patch(admin_client, cells(entry.pk), {"hours": "2.00"})
+        entry.refresh_from_db()
+
+        assert response.status_code == 409
+        assert response.json()["questions"][0]["name"] == "notify"
+        assert entry.hours == Decimal("1.50")
+        assert "saved" not in asking
+
+    def test_the_answers_reach_save_editable(
+        self, admin_client, entry, asking
+    ):
+        response = patch(
+            admin_client,
+            cells(entry.pk),
+            {"hours": "2.00", "_answers": {"notify": False}},
+        )
+        entry.refresh_from_db()
+
+        assert response.status_code == 200
+        assert entry.hours == Decimal("2.00")
+        assert asking["answers"] == {"notify": False}
+        # The reserved key is not a column.
+        assert asking["saved"] == {"hours": "2.00"}
+
+    def test_a_write_nothing_is_asked_about_goes_straight_through(
+        self, admin_client, entry, asking
+    ):
+        response = patch(admin_client, cells(entry.pk), {"note": "Seen"})
+
+        assert response.status_code == 200
+        assert asking["answers"] == {}
+
+    @pytest.mark.parametrize(
+        "answers",
+        [
+            {},
+            {"notify": "yes"},
+            {"notify": True, "other": True},
+            ["notify"],
+        ],
+    )
+    def test_answers_that_do_not_match_the_questions_are_refused(
+        self, admin_client, entry, asking, answers
+    ):
+        response = patch(
+            admin_client,
+            cells(entry.pk),
+            {"hours": "2.00", "_answers": answers},
+        )
+        entry.refresh_from_db()
+
+        assert response.status_code == 400
+        assert "_answers" in response.json()
+        assert entry.hours == Decimal("1.50")
+
+    def test_answers_alone_are_no_write(self, admin_client, entry, asking):
+        response = patch(
+            admin_client, cells(entry.pk), {"_answers": {"notify": True}}
+        )
+
+        assert response.status_code == 400
+
+    def test_a_reader_who_may_not_change_the_row_is_not_asked(
+        self, auth_client, entry, asking
+    ):
+        response = auth_client.post(
+            questions(entry.pk),
+            {"hours": "2.00"},
+            content_type="application/json",
+        )
+
+        assert response.status_code == 403
+        assert "changes" not in asking
+
+    def test_a_column_the_reader_may_not_write_is_not_asked_about(
+        self, keeper_client, entry, asking
+    ):
+        """The same refusal as the write: the ticket is not theirs."""
+        asked = keeper_client.post(
+            questions(entry.pk),
+            {"ticket__status": "closed"},
+            content_type="application/json",
+        )
+        written = patch(
+            keeper_client, cells(entry.pk), {"ticket__status": "closed"}
+        )
+
+        assert asked.status_code == written.status_code == 400
+        assert asked.json() == written.json()
+        assert "changes" not in asking
+
+    def test_a_column_nobody_declared_is_refused_as_the_write_does(
+        self, admin_client, entry, asking
+    ):
+        response = admin_client.post(
+            questions(entry.pk),
+            {"secret": "x"},
+            content_type="application/json",
+        )
+
+        assert response.status_code == 400
+
+    def test_a_table_with_no_editable_column_has_no_questions(
+        self, admin_client, support_desk
+    ):
+        team = support_desk["login"].team
+        response = admin_client.post(
+            f"/api/example/team/{team.pk}/cells/questions/",
+            {"name": "Renamed"},
+            content_type="application/json",
+        )
+
+        assert response.status_code == 404
+
+    @pytest.mark.parametrize(
+        "asked",
+        [
+            [{"label": "No name"}],
+            [{"name": "x", "type": "text"}],
+            [{"name": "x"}, {"name": "x"}],
+        ],
+    )
+    def test_a_malformed_question_is_the_project_s_mistake(
+        self, admin_client, entry, asked
+    ):
+        from generic.sites.editable import questions_for
+
+        resource = site.get_resource(TimeEntry)
+        resource.get_cell_questions = lambda request, obj, changes: asked
+
+        try:
+            with pytest.raises(ImproperlyConfigured):
+                questions_for(resource, None, entry, {"hours": "1"})
+        finally:
+            del resource.get_cell_questions

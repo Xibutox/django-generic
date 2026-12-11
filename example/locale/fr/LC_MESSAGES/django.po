@@ -2250,6 +2250,18 @@ msgid "New customer with a ticket"
 msgstr "Nouveau client avec un ticket"
 
 #: example/resources.py
+msgid "Note it on the ticket"
+msgstr "Le noter sur le ticket"
+
+#: example/resources.py
+msgid "A comment says who made it urgent, and when."
+msgstr "Un commentaire dit qui l’a rendu urgent, et quand."
+
+#: example/resources.py
+msgid "Made urgent from the triage."
+msgstr "Rendu urgent depuis le triage."
+
+#: example/resources.py
 msgid "Looking for the customer's other open tickets..."
 msgstr "Recherche des autres tickets ouverts du client..."
 

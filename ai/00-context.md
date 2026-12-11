@@ -902,6 +902,7 @@ Also valid: `site.register(Model, ResourceClass)` or
 | `has_record_action(request, obj, name)` | whether the record's page offers the bulk action `name` for this record now (default True). Override so a record's page shows only what applies to its state - few buttons, none answering "already done"; the list keeps them all |
 | `get_record_links(request, obj)` | `ToolbarItem`s to pages built around this record (e.g. a page for correcting its rows), first on its summary; leave out any the reader cannot open. Any number: the toolbar folds the overflow into its ⋯ menu |
 | `can_edit_column(request, column, obj=None)`, `save_editable(request, obj, changes)` | freeze an editable column; replace the write of edited cells (§5.10) |
+| `get_cell_questions(request, obj, changes)` | questions asked before a cell write, `[{name, label, type: "boolean", default, help?}]` (default `[]`); answers in `request.cell_answers` (§5.10) |
 | `get_record_lock(request, obj)`, `is_locked(request, obj)`, `may_delete(request, obj)`, `unlocked(request, queryset)` | what locks `obj` for this reader (`LockState`); whether it may be deleted (permission and lock); a selection without its locked records, for an action writing with `update()` (§5.29) |
 | `can_duplicate(request, obj=None)`, `get_duplicate_initial(request, obj)`, `save_duplicate(request, source, target, related)` | who is offered *Duplicate*; what its form opens with (`values`, `display`, `inlines`, `copies`); the copy of the ticked relations after the new record is saved, in its transaction (§5.25) |
 | `save_bulk_edit(request, serializer, obj)`, `can_bulk_edit(request)` | write one record of a bulk edit (default `save_model(..., change=True)`; raise a `ValidationError` to leave it as it was, named); who is offered it (§5.21) |
@@ -1071,6 +1072,26 @@ An emptied control's `""` is `None` for a nullable non-text field
 `save_editable` is the whole of the write and replacing it replaces the
 write; calling `super()` keeps the default and adds to it. Errors come
 back keyed by column so they land on the cell. See `docs/editable.md`.
+
+**Questions before a write.** `get_cell_questions(request, obj,
+changes)` (default `[]`; `changes` as `save_editable` gets them)
+returns `[{name, label, type: "boolean", default, help?}]`
+(`editable.questions_for` checks the shape: `ImproperlyConfigured`).
+Overridden (`asks_cell_questions()`), the table config carries
+`editableQuestions: true` (grids, outlines), and the client
+(`namespace.cells.send` in editable.js, used by outline.js) first
+`POST .../<pk>/cells/questions/` with the body -> `{"questions": [...]}`
+(same permissions as the write: action and object change permission,
+grid columns, `editable.check_writable` per column, before the hook
+runs); questions -> `Generic.dialogs.fields` with `type: "toggle"`
+switches, Cancel restores the cell and sends nothing, Confirm PATCHes
+with the reserved `_answers: {name: bool}`. The PATCH pops `_answers`,
+validates it (`editable.clean_answers`: all answered, booleans, no
+extra -> else 400 under `_answers`) and sets `request.cell_answers`
+(`{}` when nothing asked; boards/calendars never set it: read with
+`getattr`). Questions and no `_answers` -> **409** `{"questions"}`; the
+client answers a 409 with the dialog too. Example: Triage, priority
+made urgent asks "Note it on the ticket" (adds a comment).
 
 **Adding rows.** A grid offers *Add a row* (option `gridAdd`, built by
 `editable.add_options`) to readers with the add permission: a draft on

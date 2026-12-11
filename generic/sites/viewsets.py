@@ -13,6 +13,7 @@ Every generated screen talks to it, and so can anything else:
 ``GET    .../<pk>/history/``             its versions, newest first
 ``GET    .../<pk>/files/<field>/``       one of its files, downloaded
 ``PATCH  .../<pk>/cells/``               cells edited in the table itself
+``POST   .../<pk>/cells/questions/``     what to ask before writing them
 ``POST   api/<app>/<model>/rows/``       a row added in a grid
 ``GET    .../form-schema/``              the form, as JSON
 ``GET    .../<pk>/deletion-preview/``    what a delete would take with it
@@ -151,6 +152,7 @@ class ResourcePermission(BasePermission):
             "update",
             "partial_update",
             "cells",
+            "cell_questions",
             "take_transition",
             "calendar_move",
             "board_move",
@@ -188,6 +190,7 @@ class ResourcePermission(BasePermission):
             "update",
             "partial_update",
             "cells",
+            "cell_questions",
             "calendar_move",
             "board_move",
         ):
@@ -652,20 +655,16 @@ class ResourceViewSet(
 
     # -- cells edited in the table ------------------------------------------
 
-    @action(
-        detail=True,
-        methods=["patch"],
-        url_path="cells",
-        url_name="cells",
-    )
-    def cells(self, request: Any, pk: Any = None) -> Response:
-        """Write the cells a reader edited in the table itself.
+    def get_cell_changes(self, request: Any) -> tuple[Any, dict, Any]:
+        """The row and the cells a write names, checked the way every
+        cell write is: the columns exist, and the grid writes them.
 
-        The body is keyed by public column name, so one row may carry
-        fields of several models; the resource resolves each one. The
-        answer is the row as the table would draw it now, because a
-        change often moves more than the cell it was typed in.
+        Returns ``(record, changes, answers)``; ``answers`` is the
+        reserved ``_answers`` key, taken out of the changes, or
+        ``None`` when it was not sent.
         """
+        from generic.sites.editable import ANSWERS_KEY
+
         resource = self.resource
 
         if not resource.editable_fields:
@@ -674,7 +673,13 @@ class ResourceViewSet(
         record = self.get_object()
         changes = request.data
 
-        if not isinstance(changes, dict) or not changes:
+        if not isinstance(changes, dict):
+            changes = {}
+
+        changes = dict(changes)
+        answers = changes.pop(ANSWERS_KEY, None)
+
+        if not changes:
             raise ValidationError(
                 gettext("Send the columns to change, and their values.")
             )
@@ -696,6 +701,82 @@ class ResourceViewSet(
                         for name in refused
                     }
                 )
+
+        return record, changes, answers
+
+    def get_cell_questions(
+        self,
+        request: Any,
+        record: Any,
+        changes: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        """The resource's questions about this write, once this reader
+        is known to be allowed to make it."""
+        from generic.sites.editable import check_writable, questions_for
+
+        resource = self.resource
+
+        if not resource.asks_cell_questions():
+            return []
+
+        check_writable(resource, request, record, changes)
+
+        return questions_for(resource, request, record, changes)
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="cells/questions",
+        url_name="cell-questions",
+    )
+    def cell_questions(self, request: Any, pk: Any = None) -> Response:
+        """What the resource asks before these cells are written.
+
+        The body is the one the write would send; the answer
+        ``{"questions": [...]}``, empty when nothing is asked. Refused
+        exactly where the write would be.
+        """
+        record, changes, _answers = self.get_cell_changes(request)
+
+        return Response(
+            {"questions": self.get_cell_questions(request, record, changes)}
+        )
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="cells",
+        url_name="cells",
+    )
+    def cells(self, request: Any, pk: Any = None) -> Response:
+        """Write the cells a reader edited in the table itself.
+
+        The body is keyed by public column name, so one row may carry
+        fields of several models; the resource resolves each one. The
+        answer is the row as the table would draw it now, because a
+        change often moves more than the cell it was typed in.
+
+        When the resource asks questions about the write
+        (``get_cell_questions``), the body answers them under
+        ``_answers``; without it the write is refused with 409 and the
+        questions, so no client writes past them.
+        """
+        from generic.sites.editable import clean_answers
+
+        resource = self.resource
+        record, changes, answers = self.get_cell_changes(request)
+        questions = self.get_cell_questions(request, record, changes)
+
+        if questions and answers is None:
+            return Response(
+                {"questions": questions},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        cleaned = clean_answers(questions, answers) if questions else {}
+        # Both: the resource sees DRF's request, a signal Django's.
+        request.cell_answers = cleaned
+        request._request.cell_answers = cleaned
 
         resource.save_editable(request, record, changes)
 

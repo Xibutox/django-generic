@@ -222,9 +222,10 @@
   /**
    * A few values asked for at once - a transition's resolution note:
    * `fields` = [{name, label, value, required, multiline, maxLength}]; a
-   * field with `choices` ([{value, label}]) is a list to pick from, and one
-   * of `type: "checkbox"` a box to tick. Resolves to {name: value}, or null
-   * when cancelled.
+   * field with `choices` ([{value, label}]) is a list to pick from, one
+   * of `type: "checkbox"` a box to tick, and one of `type: "toggle"` a
+   * switch, `help` under it. Resolves to {name: value}, or null when
+   * cancelled.
    */
   function fields(options) {
     options = options || {};
@@ -254,6 +255,32 @@
         row.append(box, text);
         form.appendChild(row);
         inputs.push(box);
+        return;
+      }
+
+      // The same yes or no as a switch, as the form draws a boolean.
+      if (spec.type === "toggle") {
+        var holder = el("div", "sf-field");
+        var toggle = el("label", "switch");
+        var knob = document.createElement("input");
+
+        knob.type = "checkbox";
+        knob.id = id;
+        knob.name = spec.name;
+        knob.checked = Boolean(spec.value);
+        toggle.append(knob, el("span", "switch__label", spec.label || spec.name));
+        holder.appendChild(toggle);
+
+        if (spec.help) {
+          var help = el("div", "sf-help", spec.help);
+
+          help.id = id + "-help";
+          knob.setAttribute("aria-describedby", help.id);
+          holder.appendChild(help);
+        }
+
+        form.appendChild(holder);
+        inputs.push(knob);
         return;
       }
 

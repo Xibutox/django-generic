@@ -39,6 +39,7 @@ OBJECT_ACTIONS = frozenset(
         "autocomplete",
         "run_action",
         "cells",
+        "cell_questions",
         "rows",
         "import_schema",
         "import_rows",
@@ -208,7 +209,13 @@ class ResourceAutoSchema(AutoSchema):
         if declared is not None:
             return declared
 
-        if action in ("run_action", "cells", "rows", "take_transition"):
+        if action in (
+            "run_action",
+            "cells",
+            "cell_questions",
+            "rows",
+            "take_transition",
+        ):
             return OpenApiTypes.OBJECT
 
         if action == "import_rows":

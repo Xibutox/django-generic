@@ -414,6 +414,51 @@ def cleared(serializer_class: Any, values: dict[str, Any]) -> dict:
     return result
 
 
+def refuse_unless_writable(
+    resource: Any,
+    request: Any,
+    target: Any,
+    column: EditableColumn,
+    values: dict[str, Any],
+    naming: dict[str, str],
+) -> None:
+    """Raise, under each cell, when this reader may not write them."""
+    if may_edit(resource, request, column, target):
+        return
+
+    owner = resource_for(resource, column) or resource
+    lock = owner.get_record_lock(request, target)
+    # A locked record says why; any other refusal, the same.
+    reason = (
+        lock.message
+        if lock.freezes(column.field_name)
+        else gettext("You may not change this column.")
+    )
+
+    raise serializers.ValidationError(
+        {naming[name]: [reason] for name in values}
+    )
+
+
+def check_writable(
+    resource: Any,
+    request: Any,
+    row: Any,
+    changes: dict[str, Any],
+) -> None:
+    """Refuse, as ``write`` would, the cells this reader may not write.
+
+    Before a question is asked: what the resource would ask about a
+    write is nobody's business who may not make it.
+    """
+    for target, column, values, naming in group_changes(
+        resource, row, changes
+    ):
+        refuse_unless_writable(
+            resource, request, target, column, values, naming
+        )
+
+
 def write(
     resource: Any,
     request: Any,
@@ -425,19 +470,9 @@ def write(
         for target, column, values, naming in group_changes(
             resource, row, changes
         ):
-            if not may_edit(resource, request, column, target):
-                owner = resource_for(resource, column) or resource
-                lock = owner.get_record_lock(request, target)
-                # A locked record says why; any other refusal, the same.
-                reason = (
-                    lock.message
-                    if lock.freezes(column.field_name)
-                    else gettext("You may not change this column.")
-                )
-
-                raise serializers.ValidationError(
-                    {naming[name]: [reason] for name in values}
-                )
+            refuse_unless_writable(
+                resource, request, target, column, values, naming
+            )
 
             serializer_class = serializer_for(
                 resource,
@@ -462,6 +497,109 @@ def write(
                 ) from error
 
             serializer.save()
+
+
+# -- questions before a write ---------------------------------------------
+
+#: The key of a cell write that carries the answers to the questions;
+#: never a column's name.
+ANSWERS_KEY = "_answers"
+
+#: The kinds of question a table knows how to ask.
+QUESTION_TYPES = ("boolean",)
+
+
+def questions_for(
+    resource: Any,
+    request: Any,
+    row: Any,
+    changes: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """The resource's questions about this write, as the browser reads
+    them: every label a string, every default a boolean.
+
+    A malformed question is the project's mistake, said at once rather
+    than drawn as a toggle that answers nothing.
+    """
+    asked = resource.get_cell_questions(request, row, changes) or []
+    questions: list[dict[str, Any]] = []
+    names: set[str] = set()
+    owner = type(resource).__name__
+
+    for question in asked:
+        if not isinstance(question, dict) or not question.get("name"):
+            raise ImproperlyConfigured(
+                f"{owner}.get_cell_questions() must return dicts with "
+                f"a 'name'; got {question!r}."
+            )
+
+        name = str(question["name"])
+        kind = question.get("type", "boolean")
+
+        if kind not in QUESTION_TYPES:
+            raise ImproperlyConfigured(
+                f"{owner}.get_cell_questions(): question {name!r} has "
+                f"type {kind!r}; only {', '.join(QUESTION_TYPES)} is "
+                "supported."
+            )
+
+        if name in names:
+            raise ImproperlyConfigured(
+                f"{owner}.get_cell_questions(): question {name!r} is "
+                "asked twice."
+            )
+
+        names.add(name)
+        described = {
+            "name": name,
+            "label": str(question.get("label") or name),
+            "type": kind,
+            "default": bool(question.get("default", False)),
+        }
+
+        if question.get("help"):
+            described["help"] = str(question["help"])
+
+        questions.append(described)
+
+    return questions
+
+
+def clean_answers(
+    questions: list[dict[str, Any]],
+    answers: Any,
+) -> dict[str, Any]:
+    """The answers, checked against the questions they answer.
+
+    Every question answered, with a yes or a no, and nothing else: an
+    answer to a question that was not asked is a client guessing.
+    """
+    if not isinstance(answers, dict):
+        raise serializers.ValidationError(
+            {ANSWERS_KEY: [gettext("Send the answers by question name.")]}
+        )
+
+    asked = {question["name"]: question for question in questions}
+    errors: dict[str, list[str]] = {}
+
+    for name in answers:
+        if name not in asked:
+            errors[str(name)] = [gettext("This question was not asked.")]
+
+    cleaned: dict[str, Any] = {}
+
+    for name in asked:
+        if name not in answers:
+            errors[name] = [gettext("This question needs an answer.")]
+        elif not isinstance(answers[name], bool):
+            errors[name] = [gettext("Answer with true or false.")]
+        else:
+            cleaned[name] = answers[name]
+
+    if errors:
+        raise serializers.ValidationError({ANSWERS_KEY: errors})
+
+    return cleaned
 
 
 # -- new rows -------------------------------------------------------------

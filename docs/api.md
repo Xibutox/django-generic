@@ -176,7 +176,7 @@ Every generated endpoint is described as it behaves:
 | --- | --- |
 | `GET api/<app>/<model>/` | the DataTables envelope `{draw, recordsTotal, recordsFiltered, data: [row]}`, the rows typed from the table serializer; parameters `draw`, `start`, `length`, `ordering`, `filters` (the filter tree, with its operators), `search`, `_related` |
 | `POST`, `GET/PATCH/PUT/DELETE .../<pk>/` | the form serializer |
-| `.../<pk>/summary/`, `history/`, `form-schema/`, `facets/`, `autocomplete/`, `charts/{chart}/`, `actions/`, `cells/`, `rows/`, `import/...` | objects, with their parameters |
+| `.../<pk>/summary/`, `history/`, `form-schema/`, `facets/`, `autocomplete/`, `charts/{chart}/`, `actions/`, `cells/`, `cells/questions/`, `rows/`, `import/...` | objects, with their parameters |
 | `export/`, `export-csv/`, `import/template/`, `<pk>/files/{field}/` | files (the last only on a model that has file fields) |
 
 Tags are the resources' names; generated serializers are named after

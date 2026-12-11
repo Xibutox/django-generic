@@ -397,11 +397,88 @@ the change is announced to open tables, the watchers are told, and a
 version is recorded in the record's history with the name of whoever
 typed it.
 
+## Asking before a write
+
+Some changes deserve a question first: making a ticket urgent, "note it
+on the ticket?". The resource asks it, and the table shows it:
+
+```python
+from django.utils.translation import gettext
+
+
+class TicketResource(ModelResource):
+    def get_cell_questions(self, request, obj, changes):
+        """`changes` is what `save_editable` will get: raw values, by
+        public column name. Return [] to ask nothing (the default)."""
+        if changes.get("priority") != "urgent":
+            return []
+
+        return [
+            {
+                "name": "comment",
+                "label": gettext("Note it on the ticket"),
+                "type": "boolean",
+                "default": True,
+                "help": gettext("A comment says who made it urgent."),
+            }
+        ]
+
+    def save_editable(self, request, obj, changes):
+        super().save_editable(request, obj, changes)
+
+        # Boards and calendars write through save_editable too, and
+        # ask nothing: read it with a default.
+        if getattr(request, "cell_answers", {}).get("comment"):
+            obj.comments.create(author=request.user.get_username(),
+                                body="Made urgent.")
+```
+
+| Key | |
+| --- | --- |
+| `name` | the answer's key in `request.cell_answers`; unique |
+| `label` | the toggle's text |
+| `type` | `"boolean"`, the only kind so far (the default) |
+| `default` | what the toggle opens on |
+| `help` | optional, a line under it |
+
+A question without a `name`, of another type, or asked twice raises
+`ImproperlyConfigured`.
+
+When a cell changes, a grid or an outline whose resource overrides the
+hook (the table is told `editableQuestions`) first sends the write's
+body to `POST .../<pk>/cells/questions/`. If questions come back, a
+dialog shows one switch a question, on its default, with *Confirm* and
+*Cancel*. **Cancel** puts the cell back as it was and sends nothing;
+**Confirm** sends the write with the answers under the reserved key
+`_answers`:
+
+```
+PATCH api/example/ticket/12/cells/?_grid=example.ticket.triage
+{"priority": "urgent", "_answers": {"comment": true}}
+```
+
+The endpoint takes `_answers` out of the changes, checks it against
+the questions - every one answered with `true` or `false`, nothing
+else - and hands it to `save_editable` as `request.cell_answers`
+(`{}` when nothing was asked). A write that asks something and carries
+no `_answers` is refused with `409` and `{"questions": [...]}`, so an
+API client cannot write past the question; the table answers that
+`409` with the dialog too.
+
+The questions endpoint is refused exactly where the write would be:
+the change permission on the row, the grid's columns, and each column's
+own permission and lock (`400` under the cell, as the write says it) -
+before the resource is asked, so a reader who may not write learns
+nothing of what it would ask.
+
 ## The endpoint
 
 ```
 PATCH api/<app>/<model>/<pk>/cells/?_grid=example.ticket.triage
 {"priority": "urgent", "assignee": 7}
+
+POST api/<app>/<model>/<pk>/cells/questions/?_grid=example.ticket.triage
+{"priority": "urgent"}          -> {"questions": [...]}
 
 POST api/<app>/<model>/rows/?_related=example.ticket.time_entries:12
 {"agent": 7, "hours": "1.25", "spent_on": "2026-09-24"}
@@ -418,7 +495,8 @@ one cell often moves another — a total, a tag, a computed column.
 
 | Answer | Means |
 | --- | --- |
-| `400` | the errors, keyed by column name; for a new row, `detail` holds what the row does not show. Also a column the grid does not edit, or one a new row may not set |
+| `409` | the resource asks questions (`get_cell_questions`) and the write answers none: `{"questions": [...]}`; send them again with `_answers` |
+| `400` | the errors, keyed by column name; `_answers` that do not match the questions, under `_answers`; for a new row, `detail` holds what the row does not show. Also a column the grid does not edit, or one a new row may not set |
 | `403` | a reader who may not change the row, or not add one; a grid that adds no rows |
 | `404` | a model with no editable column; a grid nobody declares, or an argument its scope refuses |
 

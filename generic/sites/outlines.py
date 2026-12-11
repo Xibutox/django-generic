@@ -786,6 +786,9 @@ class BoundOutline:
             editing["editable"] = described
             editing["editableUrl"] = options["editableUrl"]
 
+            if options.get("editableQuestions"):
+                editing["editableQuestions"] = True
+
         return editing
 
     def get_add_url(
