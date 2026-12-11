@@ -201,6 +201,8 @@ class GenericSite:
             # A page that could not work is refused where it is declared,
             # and so is an import naming what the model does not have.
             resource.check_pages()
+            # A deferred message too: its method, its places.
+            resource.check_deferred_messages()
             check_import(resource)
             resource.get_transitions()
             # So are the fields a selection may be edited in bulk.

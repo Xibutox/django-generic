@@ -17,6 +17,7 @@ from django.db.models import Avg, Count, Q, QuerySet, Sum
 from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext, pgettext_lazy
@@ -53,6 +54,7 @@ from generic.api import (
     TagsColumn,
 )
 from generic.privacy import PersonalData, Retention
+from generic.reports import Report
 from generic.sites import (
     Board,
     Calendar,
@@ -79,6 +81,7 @@ from generic.sites import (
     Tree,
     action,
     auto,
+    deferred_message,
     display,
     page,
     register,
@@ -957,6 +960,116 @@ class TicketResource(ModelResource):
                 body=gettext("Made urgent from the triage."),
                 position=(last.position + 1) if last else 0,
             )
+
+    # -- deferred messages ---------------------------------------------
+    #
+    # Said once the page is drawn, under its title: the page does not
+    # wait for them (generic.sites.deferred).
+
+    @deferred_message(
+        _("Looking for the customer's other open tickets..."),
+        on=("summary", "change"),
+    )
+    def other_open(self, request: Any, ticket: Ticket) -> Any:
+        """On a ticket's page and form: the customer's other open
+        tickets, each a line leading to it - or nothing at all."""
+        others = (
+            self.get_queryset(request)
+            .filter(customer=ticket.customer_id, status=Ticket.Status.OPEN)
+            .exclude(pk=ticket.pk)
+            .order_by("due_on", "pk")
+        )
+
+        if ticket.customer_id is None or not others.exists():
+            return None
+
+        report = Report(
+            title=ngettext(
+                "%(customer)s has %(count)s other open ticket.",
+                "%(customer)s has %(count)s other open tickets.",
+                others.count(),
+            )
+            % {"customer": ticket.customer, "count": others.count()}
+        )
+
+        for other in others[:10]:
+            late = other.due_on and other.due_on < timezone.localdate()
+            (report.warning if late else report.info)(
+                f"{other.reference} - {other.title}",
+                (
+                    gettext("Overdue since %(date)s.")
+                    % {"date": date_format(other.due_on, "SHORT_DATE_FORMAT")}
+                    if late
+                    else ""
+                ),
+                url=self.get_object_url(other.pk),
+            )
+
+        if others.count() > 10:
+            report.info(
+                gettext("... and %(count)s more.")
+                % {"count": others.count() - 10}
+            )
+
+        return report
+
+    @deferred_message(
+        _("Compare this ticket's time with its team's closed tickets."),
+        trigger="click",
+        button=_("Compare"),
+    )
+    def compare_time(self, request: Any, ticket: Ticket) -> Any:
+        """Only when asked - a button on the ticket's page: the time
+        logged on it against the average of the team's closed tickets."""
+        closed = (
+            self.get_queryset(request)
+            .filter(team=ticket.team_id, status=Ticket.Status.CLOSED)
+            .annotate(logged=Sum("time_entries__hours"))
+            .aggregate(average=Avg("logged"))["average"]
+        )
+
+        if not closed:
+            return (
+                gettext("The team has no closed ticket to compare with."),
+                "info",
+            )
+
+        logged = total_hours(ticket.time_entries.all())
+        level = "warning" if logged > closed else "success"
+
+        return (
+            gettext(
+                "%(logged)s h logged; the team's closed tickets took "
+                "%(average)s h on average."
+            )
+            % {"logged": logged, "average": round(closed, 2)},
+            level,
+        )
+
+    @deferred_message(_("Checking the deadlines..."), detail=False)
+    def overdue(self, request: Any) -> Any:
+        """On the list: how many of the reader's tickets are overdue."""
+        count = (
+            self.get_queryset(request)
+            .filter(
+                status__in=(Ticket.Status.OPEN, Ticket.Status.PENDING),
+                due_on__lt=timezone.localdate(),
+            )
+            .count()
+        )
+
+        if not count:
+            return None
+
+        return (
+            ngettext(
+                "%(count)s ticket is overdue.",
+                "%(count)s tickets are overdue.",
+                count,
+            )
+            % {"count": count},
+            "warning",
+        )
 
     @action(description=_("Mark as billable"), icon="payments")
     def mark_billable(self, request: Any, queryset: QuerySet) -> str:

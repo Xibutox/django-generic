@@ -5325,3 +5325,23 @@ msgstr "Cette question attend une réponse."
 #: generic/sites/editable.py
 msgid "Answer with true or false."
 msgstr "Répondez par true ou false."
+
+#: generic/sites/deferred.py
+msgid "Working..."
+msgstr "En cours..."
+
+#: generic/sites/deferred.py
+msgid "This message could not be worked out."
+msgstr "Ce message n'a pas pu être établi."
+
+#: generic/sites/deferred.py
+msgid "Deferred message"
+msgstr "Message différé"
+
+#: generic/sites/deferred.py
+msgid "A message a page fills in once it is ready, worked out in the background."
+msgstr "Un message qu'une page affiche une fois prêt, établi en arrière-plan."
+
+#: generic/sites/deferred.py
+msgid "Show"
+msgstr "Afficher"

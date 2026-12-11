@@ -71,6 +71,14 @@ and on a board, a column per value of a field
 
     boards = (Board("by-status", field="status", editable=True),)
 
+A page may say, once it is drawn, what costs time to work out - a
+message filled in after, by a method of the resource
+(``generic.sites.deferred``)::
+
+    @deferred_message(_("Checking the stock..."))
+    def stock(self, request, ticket):
+        return Report(...)       # or a sentence, (sentence, level), None
+
 A list may unfold into its related records, level after level, edited
 where they stand (``generic.sites.outlines``)::
 
@@ -97,6 +105,7 @@ from generic.sites.charts import Chart, chart_payload
 from generic.sites.dashboard import Cards, Kpi
 from generic.sites.data import DataResource, RelatedRows, RowLink
 from generic.sites.decorators import action, display
+from generic.sites.deferred import DeferredMessage, deferred_message
 from generic.sites.duplicates import Duplicate
 from generic.sites.form_pages import (
     FormPageView,
@@ -136,6 +145,7 @@ __all__ = [
     "Chart",
     "ChartBuilder",
     "DataResource",
+    "DeferredMessage",
     "Duplicate",
     "FormPageView",
     "Forward",
@@ -164,6 +174,7 @@ __all__ = [
     "action",
     "auto",
     "chart_payload",
+    "deferred_message",
     "display",
     "page",
     "register",

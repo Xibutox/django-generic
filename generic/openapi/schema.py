@@ -45,6 +45,8 @@ OBJECT_ACTIONS = frozenset(
         "import_rows",
         "list_transitions",
         "take_transition",
+        "resource_message",
+        "record_message",
     }
 )
 
@@ -181,6 +183,16 @@ class ResourceAutoSchema(AutoSchema):
             )
 
         return super().is_excluded()
+
+    def get_operation_id(self) -> str:
+        operation_id = super().get_operation_id()
+
+        # messages/<name>/ and <pk>/messages/<name>/ tokenize alike: the
+        # record's says it is the record's.
+        if self.action == "record_message":
+            return f"{operation_id}_of_record"
+
+        return operation_id
 
     def get_tags(self) -> list[str]:
         resource = getattr(self.view, "resource", None)

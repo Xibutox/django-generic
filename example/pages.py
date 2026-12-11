@@ -21,10 +21,13 @@ import math
 from typing import Any, Iterable
 
 from django.utils import formats, timezone
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext
 
 from generic.history.reading import build_history
-from generic.sites import ResourcePageView
+from generic.reports import Report
+from generic.sites import ResourcePageView, deferred_message
 
 # ---------------------------------------------------------------------
 # The customers on a map
@@ -257,6 +260,32 @@ class TicketTimelineView(ResourcePageView):
     """
 
     template_name = "example/pages/ticket_timeline.html"
+
+    # A message of the page's own, worked out in the background (a
+    # worker, or a thread without one): the page shows it when the
+    # operation.finished event says it is ready.
+    @deferred_message(_("Adding up the time logged..."), background=True)
+    def workload(self) -> Any:
+        totals: dict[str, Any] = {}
+
+        for entry in self.object.time_entries.select_related("agent"):
+            totals[entry.agent.name] = (
+                totals.get(entry.agent.name, 0) + entry.hours
+            )
+
+        if not totals:
+            return None
+
+        report = Report(title=gettext("Time logged, by agent"))
+
+        for name, hours in sorted(totals.items(), key=lambda item: -item[1]):
+            report.info(
+                name,
+                pgettext("ticket timeline", "%(hours)s h logged")
+                % {"hours": formats.number_format(hours, decimal_pos=2)},
+            )
+
+        return report
 
     def get_events(self) -> list[dict[str, Any]]:
         ticket = self.object

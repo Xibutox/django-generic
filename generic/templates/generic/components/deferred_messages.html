@@ -1,0 +1,27 @@
+{% load i18n %}
+{# Deferred messages (generic.sites.deferred): a placeholder each, which #}
+{# js/deferred.js asks for once the page is drawn - or, trigger="click", #}
+{# when its button is pressed - and fills in.                           #}
+{% if messages %}
+  <div class="deferred-messages">
+    {% for message in messages %}
+      {% if message.trigger == "click" %}
+        <div class="callout deferred-message deferred-message--ask"
+             data-deferred-url="{{ message.url }}"
+             data-deferred-name="{{ message.name }}"
+             data-deferred-trigger="click">
+          <span class="deferred-message__text">{{ message.placeholder }}</span>
+          <button type="button" class="button button--sm deferred-message__button">{{ message.button }}</button>
+        </div>
+      {% else %}
+        <div class="callout callout--info deferred-message"
+             data-deferred-url="{{ message.url }}"
+             data-deferred-name="{{ message.name }}"
+             role="status" aria-busy="true">
+          <span class="spinner deferred-message__spinner" aria-hidden="true"></span>
+          <span class="deferred-message__text">{{ message.placeholder }}</span>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endif %}

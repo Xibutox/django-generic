@@ -232,3 +232,10 @@ the record's own, so `<pk>/<name>/` is never read as a key.
 
 The code is in `example/pages.py` and `example/resources.py`, the
 templates in `example/templates/example/pages/`.
+
+## Messages filled in after the page
+
+A page of a resource shows the resource's deferred messages declared
+`on=` its name, and a `ResourcePageView` may declare messages of its
+own - worked out once the page is drawn, in the request or the
+background. See [Deferred messages](deferred-messages.md).

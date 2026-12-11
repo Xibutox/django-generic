@@ -65,6 +65,7 @@ from django.views.generic import TemplateView
 
 from generic.api.columns import prettify_field_name
 from generic.sites.views import SiteViewMixin
+from generic.views.deferred import DeferredMessagesMixin
 from generic.views.toolbar import Breadcrumb, ToolbarItem
 
 #: A page's name is a piece of its address, and of its route's name.
@@ -552,7 +553,7 @@ class PagesMixin:
 # ---------------------------------------------------------------------
 
 
-class ResourcePageView(SiteViewMixin, TemplateView):
+class ResourcePageView(DeferredMessagesMixin, SiteViewMixin, TemplateView):
     """A page of a resource, drawn in the frame.
 
     What a ``@page`` method is answered by, and the base of a page's own
@@ -571,6 +572,10 @@ class ResourcePageView(SiteViewMixin, TemplateView):
     ``resource``, ``page`` and - on a record's page - ``object`` are
     set before anything runs; the template receives them, with the
     title, the breadcrumbs (list, record, page) and the frame.
+
+    Deferred messages: the resource's declared ``on=`` this page, and
+    the view's own ``@deferred_message`` methods
+    (:class:`generic.views.deferred.DeferredMessagesMixin`).
     """
 
     template_name = "generic/resource/page.html"
@@ -701,8 +706,27 @@ class ResourcePageView(SiteViewMixin, TemplateView):
             opts=getattr(self.resource, "opts", None),
         )
         context.update(self.page_context)
+        # The resource's messages declared on this page, after the
+        # view's own.
+        placeholders = getattr(
+            self.resource, "get_deferred_placeholders", None
+        )
+
+        if placeholders is not None:
+            context["deferred_messages"] = [
+                *context.get("deferred_messages", ()),
+                *placeholders(self.request, self.page.name, self.object),
+            ]
 
         return context
+
+    def prepare_deferred_message(self) -> None:
+        """In the background, the record is found again as the page
+        found it."""
+        if self.object is None and self.page.detail:
+            self.object = self.resource.get_page_object(
+                self.request, self.kwargs[self.resource.page_object_argument]
+            )
 
 
 class TrashPageView(ResourcePageView):

@@ -193,3 +193,30 @@ def csp_nonce(context: Any) -> str:
     request = context.get("request")
 
     return nonce_of(request) if request is not None else ""
+
+
+@register.inclusion_tag(
+    "generic/components/deferred_messages.html", takes_context=True
+)
+def deferred_messages(context: Any) -> dict[str, Any]:
+    """The placeholders of the page's deferred messages
+    (``generic.sites.deferred``): every one the view put in
+    ``deferred_messages``. ``generic/base.html`` draws them under the
+    title, in ``{% block deferred_messages %}``."""
+    return {"messages": list(context.get("deferred_messages") or ())}
+
+
+@register.inclusion_tag(
+    "generic/components/deferred_messages.html", takes_context=True
+)
+def deferred_message(context: Any, name: str) -> dict[str, Any]:
+    """One placeholder, by its name, where the template puts it; nothing
+    when this request does not show it. A page placing its messages one
+    by one empties ``{% block deferred_messages %}``."""
+    found = [
+        message
+        for message in context.get("deferred_messages") or ()
+        if message.get("name") == name
+    ]
+
+    return {"messages": found}

@@ -3014,3 +3014,19 @@ msgstr "« %(title)s » va à la fin du menu de l’autre wiki, avec son histori
 #: generic/static/generic/js/datatables/editable.js
 msgid "Confirm the change"
 msgstr "Confirmer la modification"
+
+#: generic/static/generic/js/deferred.js
+msgid "It is worked out in the background: open the page again in a moment to read it."
+msgstr "Il est établi en arrière-plan : rouvrez la page dans un instant pour le lire."
+
+#: generic/static/generic/js/deferred.js
+msgid "This message could not be worked out."
+msgstr "Ce message n'a pas pu être établi."
+
+#: generic/static/generic/js/deferred.js
+msgid "Working..."
+msgstr "En cours..."
+
+#: generic/static/generic/js/deferred.js
+msgid "Again"
+msgstr "Recommencer"

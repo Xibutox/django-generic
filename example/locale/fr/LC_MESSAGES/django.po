@@ -2260,3 +2260,55 @@ msgstr "Un commentaire dit qui l’a rendu urgent, et quand."
 #: example/resources.py
 msgid "Made urgent from the triage."
 msgstr "Rendu urgent depuis le triage."
+
+#: example/resources.py
+msgid "Looking for the customer's other open tickets..."
+msgstr "Recherche des autres tickets ouverts du client..."
+
+#: example/resources.py
+msgid "%(customer)s has %(count)s other open ticket."
+msgid_plural "%(customer)s has %(count)s other open tickets."
+msgstr[0] "%(customer)s a %(count)s autre ticket ouvert."
+msgstr[1] "%(customer)s a %(count)s autres tickets ouverts."
+
+#: example/resources.py
+msgid "Overdue since %(date)s."
+msgstr "En retard depuis le %(date)s."
+
+#: example/resources.py
+msgid "Checking the deadlines..."
+msgstr "Vérification des échéances..."
+
+#: example/resources.py
+msgid "%(count)s ticket is overdue."
+msgid_plural "%(count)s tickets are overdue."
+msgstr[0] "%(count)s ticket est en retard."
+msgstr[1] "%(count)s tickets sont en retard."
+
+#: example/pages.py
+msgid "Adding up the time logged..."
+msgstr "Calcul du temps passé..."
+
+#: example/pages.py
+msgid "Time logged, by agent"
+msgstr "Temps passé, par agent"
+
+#: example/resources.py
+msgid "Compare this ticket's time with its team's closed tickets."
+msgstr "Comparer le temps de ce ticket avec les tickets fermés de son équipe."
+
+#: example/resources.py
+msgid "Compare"
+msgstr "Comparer"
+
+#: example/resources.py
+msgid "The team has no closed ticket to compare with."
+msgstr "L'équipe n'a aucun ticket fermé pour comparer."
+
+#: example/resources.py
+msgid "%(logged)s h logged; the team's closed tickets took %(average)s h on average."
+msgstr "%(logged)s h passées ; les tickets fermés de l'équipe ont pris %(average)s h en moyenne."
+
+#: example/resources.py
+msgid "... and %(count)s more."
+msgstr "... et %(count)s de plus."

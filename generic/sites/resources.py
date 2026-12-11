@@ -28,6 +28,7 @@ from generic.api.filters import apply_search, split_search_terms
 from generic.conf import generic_settings
 from generic.search.ranking import rank
 from generic.sites.decorators import action
+from generic.sites.deferred import DeferredMessagesMixin
 from generic.sites.forwards import Forward
 from generic.sites.forwards import form_overrides as forward_overrides
 from generic.sites.pages import PagesMixin
@@ -100,7 +101,7 @@ class ResourceAction:
         }
 
 
-class ModelResource(PagesMixin):
+class ModelResource(PagesMixin, DeferredMessagesMixin):
     """How one model appears in the application.
 
     ::

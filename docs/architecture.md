@@ -55,6 +55,7 @@ generic/
 │   ├── inlines.py       TabularInline, StackedInline
 │   ├── views.py         List, add/change and delete pages
 │   ├── decorators.py    @action, @display
+│   ├── deferred.py      @deferred_message: a message filled in after the page
 │   ├── related.py       RelatedTable: a summary page's related tables
 │   ├── trees.py         Tree: records holding records, a level at a time
 │   ├── tree_rows.py     A tree laid flat: every level as a table
@@ -175,6 +176,7 @@ generic/
 ├── views/
 │   ├── mixins.py        Page chrome, access, popup, fieldsets
 │   ├── toolbar.py       Toolbar buttons and breadcrumbs
+│   ├── deferred.py      DeferredMessagesMixin: a view's own deferred messages
 │   ├── tables.py        list_display -> rendered rows
 │   ├── list.py          Search, ordering, paging, bulk actions
 │   ├── detail.py  edit.py  delete.py
