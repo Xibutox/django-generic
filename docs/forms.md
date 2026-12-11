@@ -108,6 +108,7 @@ on its row; on a phone, one field to a row, that room goes.
 | `relatedEditorView` | Named route to a create/edit page for the target |
 | `relatedEditorUrl` | Literal URL, when the route is not reversible |
 | `relatedPopupWidth`, `relatedPopupHeight` | Popup size |
+| `relatedCreateForward` | Field of the new related record pre-filled with the value of the field this one follows (`forward`) |
 
 `relatedEditorView` must reverse **without** a primary key: the frontend
 appends one for edit and uses the bare URL for create. A route that
@@ -156,6 +157,10 @@ classic `GenericCreateView` tells the dialog what it saved. A view that
 redirects a popup keeps the parameters with
 `generic.views.keep_popup(request, url)`. A frame the server refuses
 falls back to a window, the same way.
+
+The "+" and pencil beside a relation of a form already in a dialog open
+another dialog over it, rather than a window behind the page, and
+select the record saved there; the first form keeps what was typed.
 
 ## Forms that are not a record's
 
@@ -238,6 +243,17 @@ class TicketResource(ModelResource):
 | `filter` | `filter(queryset, value, request)` returning the options, for a rule a lookup cannot say; one of `lookup` and `filter` |
 | `model` | The options' model when `field` is a plain key whose autocomplete `form_overrides` names (`autocompleteUrl`), so that a save is checked too |
 | `clear` | Empty `field` when `on` changes (True) |
+
+The "+" beside `field` adds an option of the `on` chosen with the
+`relatedCreateForward` override, naming the new record's field to
+pre-fill with `on`'s value (the add form reads it from the query
+string); with nothing chosen in `on`, it asks for it first:
+
+```python
+class TicketResource(ModelResource):
+    forwards = (Forward("assignee", on="team", lookup="team"),)
+    form_overrides = {"assignee": {"relatedCreateForward": "team"}}
+```
 
 ```python
 def tasks_of_project(queryset, value, request):

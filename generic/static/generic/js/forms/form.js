@@ -568,7 +568,7 @@
     var canCreate = Boolean(field.relatedCreateUrl);
     var canEdit = Boolean(field.relatedUpdateUrl) && !widget.multiple;
 
-    if (readOnly || (!canCreate && !canEdit) || this.config.popup) {
+    if (readOnly || (!canCreate && !canEdit)) {
       return widget.root;
     }
 
@@ -1417,6 +1417,7 @@
   /* -- Related records in a popup ------------------------------------- */
 
   SchemaForm.prototype.openRelation = function (field, widget, mode) {
+    var self = this;
     var value = widget.get();
 
     if (mode === "update" && (!value || Array.isArray(value))) {
@@ -1429,6 +1430,41 @@
       String(template).replace("{id}", encodeURIComponent(value || "")),
       window.location.origin
     );
+
+    // The new record belongs to the one chosen in the field this one
+    // follows: its form opens with that choice made.
+    if (mode === "create" && field.relatedCreateForward) {
+      var source = field.forward && this.fields.get(field.forward.on);
+      var sourceValue = source && source.widget.get();
+
+      if (!sourceValue || Array.isArray(sourceValue)) {
+        Generic.toast(t("Select a record first."), "info");
+        return;
+      }
+
+      url.searchParams.set(field.relatedCreateForward, String(sourceValue));
+    }
+
+    // A form in a dialog opens the related one in another dialog, over
+    // it, rather than a window behind the page.
+    if (this.config.popup) {
+      Generic.dialogs
+        .record({
+          url: url.toString(),
+          title: Generic.format(
+            mode === "create" ? t("Add another %(name)s") : t("Edit the selected %(name)s"),
+            { name: field.relatedLabel || field.label }
+          ),
+          icon: mode === "create" ? "add" : "edit"
+        })
+        .then(function (result) {
+          if (result && result.saved) {
+            self.applyRelationResult({ field: field, widget: widget }, result);
+          }
+        });
+      return;
+    }
+
     var requestId = "relation-" + Date.now() + "-" + Math.random().toString(36).slice(2);
 
     url.searchParams.set("_popup", "1");
@@ -1472,7 +1508,11 @@
     }
 
     this.relationRequests.delete(data.requestId);
+    this.applyRelationResult(request, data);
+  };
 
+  /** Select the record a related form saved, `data` ({id, label}). */
+  SchemaForm.prototype.applyRelationResult = function (request, data) {
     // A row of an inline, opened in its own window.
     if (request.row) {
       request.inline.refreshRow(request.row);

@@ -374,6 +374,9 @@ class FormSerializerMixin:
             ),
             "relatedEditorUrl": overrides.get("relatedEditorUrl"),
             "relatedCreateUrl": overrides.get("relatedCreateUrl"),
+            # The new related record's field pre-filled with the value
+            # of the field this one follows (``forward``).
+            "relatedCreateForward": overrides.get("relatedCreateForward"),
             "relatedUpdateUrl": overrides.get("relatedUpdateUrl"),
             "relatedPopupWidth": overrides.get(
                 "relatedPopupWidth",
