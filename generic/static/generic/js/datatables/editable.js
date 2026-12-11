@@ -297,9 +297,98 @@
     });
   }
 
+  /* -- Questions before a write -------------------------------------------
+   *
+   * A resource may ask something before a cell is written - "tell the
+   * customer?" - (get_cell_questions on the server). The table is told
+   * it does (`editableQuestions`), asks the server what, with the body
+   * it is about to send, and shows one switch a question. Cancel sends
+   * nothing; Confirm sends the write with the answers under `_answers`.
+   * The server refuses (409, with the questions) a write that answers
+   * nothing, so a table that did not know asks then.
+   */
+
+  /** `.../cells/` becomes `.../cells/questions/`, query string kept. */
+  function questionsUrl(url) {
+    var at = url.indexOf("?");
+    var path = at < 0 ? url : url.slice(0, at);
+    var query = at < 0 ? "" : url.slice(at);
+
+    return path + (/\/$/.test(path) ? "" : "/") + "questions/" + query;
+  }
+
+  /**
+   * Show the questions. Resolves to the answers, {name: boolean} - an
+   * empty object when there is nothing to ask - or null when cancelled.
+   */
+  function askQuestions(questions) {
+    var dialogs = window.Generic.dialogs;
+
+    if (!questions || !questions.length) {
+      return Promise.resolve({});
+    }
+
+    return dialogs.fields({
+      title: t("Confirm the change"),
+      icon: "help",
+      confirmLabel: t("Confirm"),
+      fields: questions.map(function (question) {
+        return {
+          name: question.name,
+          label: question.label,
+          help: question.help,
+          type: "toggle",
+          value: Boolean(question.default)
+        };
+      })
+    });
+  }
+
+  /**
+   * Write one row's cells: ask first when the table was told to, then
+   * PATCH. Resolves to the fresh row, or null when the reader
+   * cancelled - nothing was sent then, and the cell is the caller's to
+   * restore. Shared with the outline.
+   */
+  function send(url, body, asks) {
+    var api = window.Generic.api;
+    var asked = asks
+      ? api.post(questionsUrl(url), body).then(function (data) {
+          return askQuestions(data && data.questions);
+        })
+      : Promise.resolve({});
+
+    function write(answers) {
+      if (answers === null) {
+        return null;
+      }
+
+      var sent = Object.assign({}, body);
+
+      if (Object.keys(answers).length) {
+        sent._answers = answers;
+      }
+
+      return api.patch(url, sent);
+    }
+
+    return asked.then(write).catch(function (error) {
+      // The server asks after all: a table that was not told, or a
+      // resource that changed its mind. Asked once, not again.
+      var questions = error && error.status === 409 && error.data && error.data.questions;
+
+      if (!questions || !questions.length || body._answers) {
+        throw error;
+      }
+
+      return askQuestions(questions).then(function (answers) {
+        return answers === null ? null : api.patch(url, Object.assign({ _answers: answers }, body));
+      });
+    });
+  }
+
   function commit(cell) {
     var controller = cell.controller;
-    var Generic = window.Generic;
     var value = cell.widget.get();
 
     if (sameValue(cell.saved, value)) {
@@ -333,12 +422,19 @@
     // answer arrives, and the grid already knows about it.
     controller.recentWrites[rowKey(controller, row)] = Date.now();
 
-    Generic.api
-      .patch(url, body)
+    send(url, body, controller.options.editableQuestions)
       .then(function (fresh) {
         // The table has moved to another page meanwhile: the row is
         // saved, and there is nothing left on screen to update.
         if (cell.gone) {
+          return;
+        }
+
+        // Cancelled: nothing was sent, and the cell shows what is
+        // saved again.
+        if (fresh === null) {
+          cell.widget.set(cell.saved, labelsOf(row, cell.name, cell.schema, cell.saved));
+          clearError(cell);
           return;
         }
 
@@ -923,7 +1019,8 @@
     valueOf: valueOf,
     labelsOf: labelsOf,
     sameValue: sameValue,
-    flash: flash
+    flash: flash,
+    send: send
   };
 
   core.registerFeature({

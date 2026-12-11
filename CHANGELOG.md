@@ -13,6 +13,15 @@ The format is [Keep a Changelog](https://keepachangelog.com).
 ## [Unreleased]
 
 ### Added
+- A question before a cell is written: `get_cell_questions(request,
+  obj, changes)` on a resource returns `[{name, label, type:
+  "boolean", default, help}]`; a grid or an outline asks the server
+  (`POST .../<pk>/cells/questions/`) and shows a switch a question,
+  *Cancel* putting the cell back, *Confirm* sending the answers under
+  `_answers`, which `save_editable` reads in `request.cell_answers`. A
+  write that does not answer is refused with 409. In the Triage grid,
+  a ticket made urgent asks whether to note it on the ticket
+  (docs/editable.md, Asking before a write).
 - The sidebar in a forced order: `GENERIC["NAVIGATION_ORDER"]` names
   entries by key - `"<app>.<model>"`, `"<app>.<model>:<page>"`, a
   link's route, `"dashboard"`. They come first in their group, in that

@@ -192,6 +192,57 @@ def test_a_cell_is_written_where_it_stands(
     expect(laptop).to_contain_text("Other")
 
 
+@pytest.fixture
+def asking():
+    """The equipment's resource asks before its kind changes."""
+    from generic.sites import site
+
+    resource = site.get_resource(Equipment)
+    resource.get_cell_questions = lambda request, obj, changes: (
+        [{"name": "sure", "label": "Really?", "default": True}]
+        if "kind" in changes
+        else []
+    )
+
+    yield
+
+    del resource.get_cell_questions
+
+
+def test_an_outline_cell_asks_first_as_a_grid_does(
+    page, admin, sign_in, stock, asking
+):
+    sign_in(admin)
+    page.goto(LIST + "?outline=1")
+    unfold(page, 0, "Acme")
+    page.locator(".dt-outline-edit").click()
+    laptop = rows(page, 1).first
+    kind = laptop.locator("select").first
+    before = kind.input_value()
+
+    # Cancelled: the cell as it was, the record too.
+    kind.select_option("other")
+    dialog = page.locator("dialog")
+    expect(dialog).to_contain_text("Really?")
+    dialog.get_by_role("button", name="Cancel").click()
+    expect(kind).to_have_value(before)
+    page.wait_for_timeout(300)
+    assert Equipment.objects.get(pk=stock["laptop"].pk).kind == before
+
+    # Confirmed: written, with the answer.
+    kind.select_option("other")
+
+    with page.expect_response(
+        lambda response: "/cells/" in response.url
+        and response.request.method == "PATCH"
+    ) as saved:
+        dialog.get_by_role("button", name="Confirm").click()
+
+    assert saved.value.ok
+    assert saved.value.request.post_data_json["_answers"] == {"sure": True}
+    assert Equipment.objects.get(pk=stock["laptop"].pk).kind == "other"
+
+
 def test_a_reader_reads(page, viewer, sign_in, stock):
     sign_in(viewer)
     page.goto(LIST + "?outline=1")

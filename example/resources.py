@@ -919,6 +919,45 @@ class TicketResource(ModelResource):
 
         return super().can_edit_column(request, column, obj)
 
+    def get_cell_questions(
+        self, request: Any, obj: Any, changes: dict[str, Any]
+    ) -> list[dict[str, Any]]:
+        # Raising a ticket to urgent in the Triage grid asks first
+        # whether to say so on the ticket; Cancel leaves the cell as it
+        # was. A write through the API that does not answer is refused.
+        if changes.get("priority") != Ticket.Priority.URGENT:
+            return []
+
+        if obj.priority == Ticket.Priority.URGENT:
+            return []
+
+        return [
+            {
+                "name": "comment",
+                "label": gettext("Note it on the ticket"),
+                "type": "boolean",
+                "default": True,
+                "help": gettext(
+                    "A comment says who made it urgent, and when."
+                ),
+            }
+        ]
+
+    def save_editable(
+        self, request: Any, obj: Any, changes: dict[str, Any]
+    ) -> None:
+        super().save_editable(request, obj, changes)
+
+        # Boards and calendars write through here too, and ask nothing.
+        if getattr(request, "cell_answers", {}).get("comment"):
+            last = obj.comments.order_by("-position").first()
+            TicketComment.objects.create(
+                ticket=obj,
+                author=request.user.get_username(),
+                body=gettext("Made urgent from the triage."),
+                position=(last.position + 1) if last else 0,
+            )
+
     @action(description=_("Mark as billable"), icon="payments")
     def mark_billable(self, request: Any, queryset: QuerySet) -> str:
         updated = queryset.update(is_billable=True)

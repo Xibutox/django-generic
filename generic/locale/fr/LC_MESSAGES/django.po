@@ -5309,3 +5309,19 @@ msgid "%(counter)s page found"
 msgid_plural "%(counter)s pages found"
 msgstr[0] "%(counter)s page trouvée"
 msgstr[1] "%(counter)s pages trouvées"
+
+#: generic/sites/editable.py
+msgid "Send the answers by question name."
+msgstr "Envoyez les réponses par nom de question."
+
+#: generic/sites/editable.py
+msgid "This question was not asked."
+msgstr "Cette question n’a pas été posée."
+
+#: generic/sites/editable.py
+msgid "This question needs an answer."
+msgstr "Cette question attend une réponse."
+
+#: generic/sites/editable.py
+msgid "Answer with true or false."
+msgstr "Répondez par true ou false."

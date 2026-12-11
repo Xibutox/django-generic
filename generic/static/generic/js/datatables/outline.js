@@ -185,6 +185,7 @@
     this.columns = columnsModule.normalizeColumns(config.columns || []);
     this.editable = config.editable || {};
     this.editableUrl = config.editableUrl || "";
+    this.editableQuestions = Boolean(config.editableQuestions);
     this.addUrl = config.addUrl || "";
     // The add form in a dialog over the outline (add_in_dialog).
     this.addInDialog = Boolean(config.addInDialog);
@@ -1553,10 +1554,19 @@
     cell.td.classList.add("is-saving");
     this.recentWrites[cell.level.resource + ":" + node.id] = Date.now();
 
-    generic()
-      .api.patch(url, body)
+    // Asked first when the level's resource has questions (editable.js).
+    helpers
+      .send(url, body, cell.level.editableQuestions)
       .then(function (fresh) {
         if (cell.gone) {
+          return;
+        }
+
+        // Cancelled: nothing was sent; the cell shows what is saved.
+        if (fresh === null) {
+          cell.widget.set(cell.saved, helpers.labelsOf(node.row, cell.name, cell.schema, cell.saved));
+          fitText(cell);
+          self.clearError(cell);
           return;
         }
 
