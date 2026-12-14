@@ -155,9 +155,18 @@ written as a [grid](editable.md) writes it:
   `save_editable` - validated by its form serializer, refused under the
   cell with the reason;
 - the answer is the whole row, which updates the cells around it.
+- If a cell write creates a sibling row, its response can include
+  `_outline_created` with the new primary key. The affected section
+  refreshes through that row once other edits can safely be replaced.
 
 *Stop editing* puts the values back. A page opened as the list's grid
 (`?edit=1`, below) opens its outline in edit mode too.
+
+When a column does not apply to a particular record, its row serializer
+can include `_outline_hidden`, a list of column names. Those cells are
+empty in both reading and editing and update when a saved row changes.
+This only controls the outline's display: enforce write restrictions
+separately, for example with `can_edit_column`.
 
 A long text is a textarea in its cell, written when it is left, and as
 tall as what it holds plus one line to write on: one line when empty,
@@ -237,6 +246,11 @@ outline = Outline("tickets", "time_entries", colors=False)  # none at all
 A colour that is not one (`"red; display: none"`) is refused at
 registration. The wash is light enough for the stripes, the tags and
 the controls of edit mode to read through it, in either theme.
+
+Each row, heading and foot also names its level in
+`data-outline-level` (the relation's name, `""` for the top level and
+the column headings), so a stylesheet or a test can pick one level out:
+`.outline-table tr[data-outline-level="tickets"]`.
 
 `auto()` works `editable_fields` out (see below), so an `auto` outline
 is editable without a word more. On a hand-declared resource the

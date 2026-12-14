@@ -203,6 +203,12 @@
     return Boolean(this.editableUrl && column.data && this.editable[column.data]);
   };
 
+  function hiddenCell(cell) {
+    var hidden = cell.node.row._outline_hidden;
+
+    return Array.isArray(hidden) && hidden.indexOf(cell.name) !== -1;
+  }
+
   /* -- The outline -------------------------------------------------------- */
 
   function OutlineView(controller, config) {
@@ -241,6 +247,8 @@
     this.top.expanded = true;
     this.topSection = this.sectionsOf(this.top)[0];
     this.recentWrites = {};
+    this.sectionRefreshes = [];
+    this.editRevision = 0;
     this.editable = this.levels.some(function (level) {
       return (
         (Object.keys(level.editable).length > 0 && Boolean(level.editableUrl) && Boolean(widgets())) ||
@@ -396,6 +404,7 @@
 
     table.setAttribute("role", "treegrid");
     table.setAttribute("aria-label", this.config.title || t("Outline"));
+    headRow.setAttribute("data-outline-level", top.name || "");
 
     for (var index = 0; index < this.width; index += 1) {
       var column = top.columns[index];
@@ -414,6 +423,11 @@
     this.body = el("tbody");
     this.body.addEventListener("keydown", function (event) {
       self.keydown(event);
+    });
+    this.body.addEventListener("focusout", function () {
+      window.setTimeout(function () {
+        self.flushSectionRefreshes();
+      }, 0);
     });
     // Editing, or a level opening in a dialog: a record's link opens
     // its form over the outline.
@@ -612,7 +626,7 @@
   };
 
   /** Fill `section` with the page asked for: replaced, or added to. */
-  OutlineView.prototype.load = function (section, append, limit) {
+  OutlineView.prototype.load = function (section, append, limit, refresh) {
     var self = this;
     var offset = append ? section.items.length : 0;
     var asking = {};
@@ -620,12 +634,52 @@
     section.asking = asking;
     section.loading = true;
     section.failed = false;
-    this.redraw(section.owner);
+    if (!refresh) {
+      this.redraw(section.owner);
+    }
 
-    return this.fetch(section, offset, limit)
+    function read() {
+      if (!refresh) {
+        return self.fetch(section, offset, limit);
+      }
+
+      var items = [];
+      var wanted = Math.max(self.pageSize, section.items.length + 1);
+
+      function page() {
+        return self.fetch(section, items.length, Math.min(200, Math.max(self.pageSize, wanted - items.length)))
+          .then(function (answer) {
+            items = items.concat(answer.items || []);
+            var found = refresh.targets.every(function (id) {
+              return items.some(function (item) {
+                return String(item.id) === String(id);
+              });
+            });
+
+            if ((items.length < wanted || !found) && items.length < answer.total && (answer.items || []).length) {
+              return page();
+            }
+
+            if (!found) {
+              throw new Error(t("The new record could not be found in this level."));
+            }
+
+            return { items: items, total: answer.total };
+          });
+      }
+
+      return page();
+    }
+
+    return read()
       .then(function (answer) {
         if (section.asking !== asking) {
-          return;
+          return "superseded";
+        }
+
+        if (refresh && !refresh.ready()) {
+          section.loading = false;
+          return "deferred";
         }
 
         var known = {};
@@ -655,16 +709,26 @@
         }
 
         self.redraw(section.owner);
+        return "loaded";
       })
       .catch(function (error) {
         if (section.asking !== asking) {
-          return;
+          return "superseded";
         }
 
         section.loading = false;
-        section.failed = true;
-        self.redraw(section.owner);
+        if (!refresh) {
+          section.failed = true;
+          self.redraw(section.owner);
+        }
         generic().toast((error && error.message) || t("This level could not be loaded."), "error");
+        return "failed";
+      })
+      .then(function (result) {
+        window.setTimeout(function () {
+          self.flushSectionRefreshes();
+        }, 0);
+        return result;
       });
   };
 
@@ -707,6 +771,7 @@
     row.setAttribute("role", "row");
     row.setAttribute("aria-level", String(node.depth + 1));
     row.setAttribute("data-depth", String(node.depth));
+    row.setAttribute("data-outline-level", level.name || "");
     row.tabIndex = -1;
     row.outlineNode = node;
     tint(row, level);
@@ -823,6 +888,11 @@
   OutlineView.prototype.drawCell = function (cell) {
     var node = cell.node;
 
+    if (hiddenCell(cell)) {
+      cell.holder.textContent = "";
+      return;
+    }
+
     if (cell.first && node.url && core.isSafeUrl(node.url) && cell.column.displayType !== "link") {
       var anchor = el("a", "tree-row__name");
 
@@ -895,6 +965,7 @@
     var inner = el("div", "tree-row__inner tree-foot");
 
     row.setAttribute("data-depth", String(depth));
+    row.setAttribute("data-outline-level", section.level.name || "");
     tint(row, section.level);
     cell.colSpan = this.width + 1;
     inner.style.paddingInlineStart = depth * 1.25 + "rem";
@@ -921,6 +992,7 @@
     var row = el("tr", "tree-row tree-row--head outline-head");
 
     row.setAttribute("data-depth", String(depth));
+    row.setAttribute("data-outline-level", level.name || "");
     tint(row, level);
 
     for (var index = 0; index < this.width; index += 1) {
@@ -1376,7 +1448,7 @@
 
     Array.prototype.forEach.call(this.body.querySelectorAll("tr.outline-row"), function (row) {
       (row.outlineNode.cells || []).forEach(function (cell) {
-        if (self.editing && cell.writable && !cell.widget) {
+        if (self.editing && cell.writable && !cell.widget && !hiddenCell(cell)) {
           self.mountCell(cell);
         }
       });
@@ -1458,11 +1530,13 @@
 
     function changed() {
       if (cell.widget) {
+        self.editRevision += 1;
         self.commit(cell);
       }
     }
 
     cell.td.addEventListener("input", function () {
+      self.editRevision += 1;
       fitText(cell);
     });
     cell.td.addEventListener("focusin", function () {
@@ -1492,6 +1566,9 @@
         cell.widget.set(cell.saved, helpers.labelsOf(cell.node.row, cell.name, cell.schema, cell.saved));
         fitText(cell);
         self.clearError(cell);
+        window.setTimeout(function () {
+          self.flushSectionRefreshes();
+        }, 0);
       }
 
       // The row's keys move between rows; inside a control they type.
@@ -1526,6 +1603,10 @@
   };
 
   OutlineView.prototype.commit = function (cell) {
+    if (!cell.widget) {
+      return;
+    }
+
     var self = this;
     var helpers = cells();
     var value = cell.widget.get();
@@ -1533,6 +1614,9 @@
 
     if (helpers.sameValue(cell.saved, value)) {
       this.clearError(cell);
+      window.setTimeout(function () {
+        self.flushSectionRefreshes();
+      }, 0);
       return;
     }
 
@@ -1550,6 +1634,7 @@
     var body = {};
 
     body[cell.name] = value;
+    this.editRevision += 1;
     cell.saving = true;
     cell.td.classList.add("is-saving");
     this.recentWrites[cell.level.resource + ":" + node.id] = Date.now();
@@ -1564,13 +1649,24 @@
 
         // Cancelled: nothing was sent; the cell shows what is saved.
         if (fresh === null) {
-          cell.widget.set(cell.saved, helpers.labelsOf(node.row, cell.name, cell.schema, cell.saved));
-          fitText(cell);
+          if (cell.widget) {
+            cell.widget.set(cell.saved, helpers.labelsOf(node.row, cell.name, cell.schema, cell.saved));
+            fitText(cell);
+          }
           self.clearError(cell);
           return;
         }
 
         Object.assign(node.row, fresh);
+
+        if (fresh._outline_created !== undefined && fresh._outline_created !== null) {
+          self.queueSectionRefresh(node.parent, fresh._outline_created, cell);
+        }
+
+        if (!cell.widget) {
+          self.refreshRow(node, null);
+          return;
+        }
 
         var saved = helpers.valueOf(node.row, cell.name, cell.schema);
 
@@ -1593,11 +1689,89 @@
         cell.saving = false;
         cell.td.classList.remove("is-saving");
 
+        if (!cell.gone && cell.widget && hiddenCell(cell)) {
+          cell.pending = false;
+          self.unmountCell(cell);
+          self.flushSectionRefreshes();
+          return;
+        }
+
         if (cell.pending && !cell.gone) {
           cell.pending = false;
           self.commit(cell);
         }
+        self.flushSectionRefreshes();
       });
+  };
+
+  /** Refresh a section after a write creates another row in it. */
+  OutlineView.prototype.queueSectionRefresh = function (section, id, cell) {
+    if (!section) {
+      return;
+    }
+
+    var pending = this.sectionRefreshes.find(function (item) {
+      return item.section === section;
+    });
+
+    if (!pending) {
+      pending = { section: section, targets: [], cell: cell, loading: false };
+      this.sectionRefreshes.push(pending);
+    }
+
+    pending.targets.push(id);
+    pending.cell = cell;
+  };
+
+  OutlineView.prototype.readyForSectionRefresh = function (cell) {
+    var ready = !document.querySelector(".select2-container--open") &&
+      !this.body.querySelector("td.is-invalid, td.is-saving") &&
+      (!focusWithin(this.body) || (cell && focusWithin(cell.td)));
+    var helpers = cells();
+
+    this.walk(function (node) {
+      node.cells.forEach(function (other) {
+        if (other.saving || other.pending ||
+            (other.widget && !helpers.sameValue(other.saved, other.widget.get()))) {
+          ready = false;
+        }
+      });
+    });
+
+    return ready;
+  };
+
+  OutlineView.prototype.flushSectionRefreshes = function () {
+    var self = this;
+
+    this.sectionRefreshes.slice().forEach(function (pending) {
+      var section = pending.section;
+
+      if (pending.loading || section.loading || !self.readyForSectionRefresh(pending.cell)) {
+        return;
+      }
+
+      var revision = self.editRevision;
+      var targets = pending.targets.slice();
+      pending.loading = true;
+      self.load(section, false, null, {
+        targets: targets,
+        ready: function () {
+          return revision === self.editRevision && self.readyForSectionRefresh(pending.cell);
+        }
+      }).then(function (result) {
+        pending.loading = false;
+
+        if (result !== "deferred" && result !== "superseded") {
+          var index = self.sectionRefreshes.indexOf(pending);
+          if (index !== -1) {
+            self.sectionRefreshes.splice(index, 1);
+          }
+        }
+
+        self.flushSectionRefreshes();
+      });
+    });
   };
 
   /** The rest of a row, from the server's answer: a change often moves
@@ -1611,8 +1785,21 @@
         return;
       }
 
+      if (hiddenCell(cell)) {
+        if (cell.widget && !cell.saving) {
+          self.unmountCell(cell);
+        } else if (!cell.widget) {
+          self.drawCell(cell);
+        }
+        return;
+      }
+
       if (!cell.widget) {
-        self.drawCell(cell);
+        if (self.editing && cell.writable) {
+          self.mountCell(cell);
+        } else {
+          self.drawCell(cell);
+        }
         return;
       }
 

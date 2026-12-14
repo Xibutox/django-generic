@@ -54,10 +54,20 @@ def test_the_list_unfolds_level_after_level(page, admin, sign_in, stock):
     expect(page.locator(".dt-outline")).to_be_visible()
     expect(page.locator("#datatable")).to_be_hidden()
     expect(rows(page, 0)).to_have_count(2)
+    expect(page.locator(".outline-table thead tr")).to_have_attribute(
+        "data-outline-level", ""
+    )
+    expect(rows(page, 0).first).to_have_attribute("data-outline-level", "")
 
     unfold(page, 0, "Acme")
     expect(rows(page, 1)).to_have_count(2)
     expect(page.locator(".outline-head").first).to_contain_text("Equipment")
+    expect(page.locator(".outline-head").first).to_have_attribute(
+        "data-outline-level", "equipment"
+    )
+    expect(rows(page, 1).first).to_have_attribute(
+        "data-outline-level", "equipment"
+    )
 
     unfold(page, 1, "L-1")
     expect(rows(page, 2)).to_contain_text("Battery")
@@ -91,6 +101,7 @@ def test_a_record_without_children_takes_a_first_one(
     expect(row.locator(".tree-row__count")).to_be_hidden()
     foot = page.locator(".tree-row--foot[data-depth='2']")
     expect(foot).to_contain_text("Nothing here.")
+    expect(foot).to_have_attribute("data-outline-level", "maintenances")
     add = foot.get_by_role("link", name="Add maintenance visit")
     expect(add).to_have_attribute("href", re.compile(f"={screen.pk}"))
 
@@ -190,6 +201,141 @@ def test_a_cell_is_written_where_it_stands(
     page.locator(".dt-outline-edit").click()
     expect(laptop.locator("select")).to_have_count(0)
     expect(laptop).to_contain_text("Other")
+
+
+def test_a_row_can_hide_a_cell_in_reading_and_editing(
+    page, admin, sign_in, stock
+):
+    def visibility(row):
+        row["_outline_hidden"] = ["country"] if row["name"] == "Acme" else []
+
+    def respond(route):
+        response = route.fetch()
+        data = response.json()
+        if "/outline/" in route.request.url:
+            for item in data.get("items", []):
+                visibility(item["row"])
+        elif (
+            route.request.method == "PATCH" and "/cells/" in route.request.url
+        ):
+            visibility(data)
+        route.fulfill(response=response, json=data)
+
+    sign_in(admin)
+    page.route("**/api/example/supplier/**", respond)
+    page.goto(LIST + "?outline=1")
+
+    acme = rows(page, 0).first
+    bolt = rows(page, 0).nth(1)
+    expect(acme.locator("td").nth(4)).to_be_empty()
+    expect(bolt.locator("td").nth(4)).to_contain_text("Spain")
+
+    page.locator(".dt-outline-edit").click()
+    expect(acme.locator("td").nth(4).locator("input")).to_have_count(0)
+    expect(bolt.locator("td").nth(4).locator("input")).to_have_count(1)
+
+    name = acme.locator("td").first.locator("input")
+    name.fill("Acme changed")
+    name.press("Enter")
+    expect(acme.locator("td").nth(4).locator("input")).to_have_count(1)
+    name.fill("Acme")
+    name.press("Enter")
+    expect(acme.locator("td").nth(4).locator("input")).to_have_count(0)
+
+
+def test_a_cell_creating_a_sibling_refreshes_its_section(
+    page, admin, sign_in, stock
+):
+    def respond(route):
+        response = route.fetch()
+        data = response.json()
+        created = Equipment.objects.create(
+            name="New equipment", serial_number="N-1", supplier=stock["acme"]
+        )
+        data["_outline_created"] = created.pk
+        route.fulfill(response=response, json=data)
+
+    sign_in(admin)
+    page.route("**/api/example/equipment/*/cells/", respond)
+    page.goto(LIST + "?outline=1")
+    unfold(page, 0, "Acme")
+    unfold(page, 1, "L-1")
+    page.locator(".dt-outline-edit").click()
+
+    rows(page, 1).first.locator("select").first.select_option("other")
+    expect(rows(page, 1)).to_have_count(3)
+    expect(rows(page, 1).nth(1).locator("input.input").first).to_have_value(
+        "New equipment"
+    )
+    expect(rows(page, 2).get_by_label("Description")).to_have_value("Battery")
+
+
+def test_created_sibling_waits_for_edits_and_loads_past_pages(
+    page, admin, sign_in, stock
+):
+    Equipment.objects.bulk_create(
+        [
+            Equipment(
+                name=f"Spare {index:03}",
+                serial_number=f"S-{index + 2}",
+                supplier=stock["acme"],
+            )
+            for index in range(201)
+        ]
+    )
+    created = []
+
+    def respond(route):
+        response = route.fetch()
+        data = response.json()
+        if not created:
+            item = Equipment.objects.create(
+                name="Z new equipment",
+                serial_number="N-1",
+                supplier=stock["acme"],
+            )
+            created.append(item.pk)
+            data["_outline_created"] = item.pk
+        route.fulfill(response=response, json=data)
+
+    sign_in(admin)
+    page.route("**/api/example/equipment/*/cells/", respond)
+    page.goto(LIST + "?outline=1")
+    unfold(page, 0, "Acme")
+    page.locator(".dt-outline-edit").click()
+    page.evaluate("""() => {
+        const get = Generic.api.get;
+        Generic.api.get = function (url, params) {
+            if (params && params.level === 1 && !window.releaseOutline) {
+                return new Promise((resolve, reject) => {
+                    window.releaseOutline = () => get.call(Generic.api, url, params).then(resolve, reject);
+                });
+            }
+            return get.call(Generic.api, url, params);
+        };
+    }""")
+
+    laptop = rows(page, 1).first
+    laptop.locator("select").first.select_option("other")
+    page.wait_for_function("() => !!window.releaseOutline")
+    serial = laptop.locator("input.input").nth(1)
+    serial.fill("L-changed")
+    page.evaluate("() => window.releaseOutline()")
+    page.wait_for_timeout(500)
+    expect(serial).to_have_value("L-changed")
+    expect(serial).to_be_focused()
+    expect(rows(page, 1)).to_have_count(25)
+
+    serial.press("Enter")
+    serial.evaluate("(input) => input.blur()")
+    expect(rows(page, 1)).to_have_count(204, timeout=15000)
+    expect(rows(page, 1).last.locator("input.input").first).to_have_value(
+        "Z new equipment"
+    )
+    assert (
+        Equipment.objects.get(pk=stock["laptop"].pk).serial_number
+        == "L-changed"
+    )
 
 
 @pytest.fixture

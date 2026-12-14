@@ -27,6 +27,13 @@ Each level is drawn with its own resource's columns - its own table's,
 the same renderers - and the cells its resource lets this reader edit
 (``editable_fields``) are their controls, written as a grid writes them
 (``PATCH .../<pk>/cells/``, the level resource's ``save_editable``).
+For a cell that does not apply to a particular record, its row serializer
+may include ``_outline_hidden``, a list of column names. Those cells are
+empty in both reading and editing; the server must still enforce writes.
+When an inline write creates a sibling, its cell response may include
+``_outline_created`` with the sibling's primary key. The outline reloads
+that section, waiting until other edits are safe to replace and loading
+through the new record if it is beyond the current page.
 Nothing is loaded before it is unfolded: one request a level, a page
 at a time, from ``GET api/<app>/<model>/outline/``.
 

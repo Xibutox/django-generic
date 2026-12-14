@@ -110,7 +110,7 @@ defusedxml==0.7.1
     #   py-serializable
 distlib==0.4.4
     # via virtualenv
-django==6.1.2
+django==6.1.4
     # via
     #   --override requirements/overrides.txt
     #   channels
