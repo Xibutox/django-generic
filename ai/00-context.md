@@ -2138,6 +2138,9 @@ a level's rows, heading and foot `tr.has-tint` with `--outline-tint`
 (`tint()`, the colour checked again; tree.css: an inset bar on the first
 cell, a 7% `color-mix` wash on records' cells over the stripes, the
 heading's level name and arrow in the colour);
+every row, heading, foot and the `thead` row carry
+`data-outline-level` = their level's name (`""` for the top), for CSS
+and tests;
 toolbar `.dt-outline-expand`: *Expand first level* / *Expand next
 level*, `nextLevel()` = the folded records with children at the
 shallowest depth shown, in drawn order, at most `UNFOLD_AT_ONCE` (50)

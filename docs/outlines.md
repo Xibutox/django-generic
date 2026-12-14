@@ -238,6 +238,11 @@ A colour that is not one (`"red; display: none"`) is refused at
 registration. The wash is light enough for the stripes, the tags and
 the controls of edit mode to read through it, in either theme.
 
+Each row, heading and foot also names its level in
+`data-outline-level` (the relation's name, `""` for the top level and
+the column headings), so a stylesheet or a test can pick one level out:
+`.outline-table tr[data-outline-level="tickets"]`.
+
 `auto()` works `editable_fields` out (see below), so an `auto` outline
 is editable without a word more. On a hand-declared resource the
 levels are as editable as their resources say.

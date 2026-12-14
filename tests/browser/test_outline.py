@@ -54,10 +54,20 @@ def test_the_list_unfolds_level_after_level(page, admin, sign_in, stock):
     expect(page.locator(".dt-outline")).to_be_visible()
     expect(page.locator("#datatable")).to_be_hidden()
     expect(rows(page, 0)).to_have_count(2)
+    expect(page.locator(".outline-table thead tr")).to_have_attribute(
+        "data-outline-level", ""
+    )
+    expect(rows(page, 0).first).to_have_attribute("data-outline-level", "")
 
     unfold(page, 0, "Acme")
     expect(rows(page, 1)).to_have_count(2)
     expect(page.locator(".outline-head").first).to_contain_text("Equipment")
+    expect(page.locator(".outline-head").first).to_have_attribute(
+        "data-outline-level", "equipment"
+    )
+    expect(rows(page, 1).first).to_have_attribute(
+        "data-outline-level", "equipment"
+    )
 
     unfold(page, 1, "L-1")
     expect(rows(page, 2)).to_contain_text("Battery")
@@ -91,6 +101,7 @@ def test_a_record_without_children_takes_a_first_one(
     expect(row.locator(".tree-row__count")).to_be_hidden()
     foot = page.locator(".tree-row--foot[data-depth='2']")
     expect(foot).to_contain_text("Nothing here.")
+    expect(foot).to_have_attribute("data-outline-level", "maintenances")
     add = foot.get_by_role("link", name="Add maintenance visit")
     expect(add).to_have_attribute("href", re.compile(f"={screen.pk}"))
 

@@ -396,6 +396,7 @@
 
     table.setAttribute("role", "treegrid");
     table.setAttribute("aria-label", this.config.title || t("Outline"));
+    headRow.setAttribute("data-outline-level", top.name || "");
 
     for (var index = 0; index < this.width; index += 1) {
       var column = top.columns[index];
@@ -707,6 +708,7 @@
     row.setAttribute("role", "row");
     row.setAttribute("aria-level", String(node.depth + 1));
     row.setAttribute("data-depth", String(node.depth));
+    row.setAttribute("data-outline-level", level.name || "");
     row.tabIndex = -1;
     row.outlineNode = node;
     tint(row, level);
@@ -895,6 +897,7 @@
     var inner = el("div", "tree-row__inner tree-foot");
 
     row.setAttribute("data-depth", String(depth));
+    row.setAttribute("data-outline-level", section.level.name || "");
     tint(row, section.level);
     cell.colSpan = this.width + 1;
     inner.style.paddingInlineStart = depth * 1.25 + "rem";
@@ -921,6 +924,7 @@
     var row = el("tr", "tree-row tree-row--head outline-head");
 
     row.setAttribute("data-depth", String(depth));
+    row.setAttribute("data-outline-level", level.name || "");
     tint(row, level);
 
     for (var index = 0; index < this.width; index += 1) {
