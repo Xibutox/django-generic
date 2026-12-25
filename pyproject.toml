@@ -140,12 +140,12 @@ dev = [
     "pytest-cov>=5.0",
     "pytest-asyncio>=1.4.1.post1",
     "factory-boy>=3.3",
-    "faker>=40.69.0",
+    "faker>=40.83.0",
     "freezegun>=1.5",
     "black>=24.3",
     "isort>=5.13",
     "flake8>=7.0",
-    "mypy>=2.4.1",
+    "mypy>=2.5.0",
     "django-stubs>=5.0",
     "djangorestframework-stubs>=3.15",
     "bandit>=1.7",
@@ -154,13 +154,13 @@ dev = [
     # The same checks before each commit (.pre-commit-config.yaml).
     "pre-commit>=4.0",
     # debug.py --listen: a debugger attaching to a server in Docker.
-    "debugpy>=1.8",
+    "debugpy>=1.8.23",
 ]
 
 # The browser tests (tests/browser): the example driven through a real
 # Chromium. Not part of "dev": the browser itself is a download of its
 # own, `python -m playwright install chromium`.
-browser = ["playwright>=1.65.3", "pytest-playwright>=0.5"]
+browser = ["playwright>=1.66.1", "pytest-playwright>=0.5"]
 
 [tool.setuptools.dynamic]
 version = { attr = "generic.__version__" }
