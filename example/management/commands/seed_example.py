@@ -1216,11 +1216,11 @@ class Command(BaseCommand):
 
             from generic.wiki.models import ACCESS_PROTECTED, WikiMember
 
-            users = get_user_model().objects
+            people = get_user_model().objects
             runbooks.access = ACCESS_PROTECTED
-            runbooks.owner = users.filter(username="admin").first()
+            runbooks.owner = people.filter(username="admin").first()
             runbooks.save()
-            viewer = users.filter(username="viewer").first()
+            viewer = people.filter(username="viewer").first()
 
             if viewer is not None:
                 WikiMember.objects.get_or_create(
