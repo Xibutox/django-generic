@@ -35,6 +35,7 @@ from generic.wiki.models import (
     WikiPage,
     WikiRevision,
     memberships,
+    uploads_named_in,
 )
 
 PAGE_ACTIONS = ("add", "change", "delete")
@@ -179,3 +180,38 @@ def may_open(user: Any, upload: Any) -> bool:
             content__contains=address,
         ).exists()
     )
+
+
+def unreadable_uploads(user: Any, text: str | None) -> list[str]:
+    """The addresses of the uploads ``text`` names that ``user`` may not
+    open.
+
+    A page grants reading whatever it shows (:func:`may_open`): a
+    writer naming an upload of a wiki they cannot read would open it to
+    themselves, to the page's readers and, through a public link, to
+    anyone. What a page is saved with is checked with this first.
+    """
+    from generic.wiki.models import WikiFile, WikiImage
+
+    named = uploads_named_in(text)
+
+    if not named:
+        return []
+
+    def ids(kind: str) -> list[int]:
+        return [pk for found, pk in named if found == kind]
+
+    stored: dict[str, dict[Any, Any]] = {
+        "image": WikiImage.objects.in_bulk(ids("image")),
+        "file": WikiFile.objects.in_bulk(ids("file")),
+    }
+    refused = []
+
+    for kind, pk in named:
+        upload = stored[kind].get(pk)
+
+        # An address of nothing opens nothing: left as it is.
+        if upload is not None and not may_open(user, upload):
+            refused.append(upload.get_absolute_url())
+
+    return refused

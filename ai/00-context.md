@@ -1658,7 +1658,11 @@ attachment = models.FileField(_("attachment"), upload_to="tickets/%Y/%m/", blank
   "group", "role"}], "owner"}`), `GET wikis/<id>/candidates/?q=`.
   Uploads carry their `wiki` (the editor sends it; `upload_wiki`) and
   are opened through `access.may_open` (the wiki's readers, the
-  uploader, readers of a page or version showing it; else 404).
+  uploader, readers of a page or version showing it; else 404). So a
+  page is saved only naming uploads its writer may open:
+  `access.unreadable_uploads(user, html)` (addresses anywhere,
+  `models.uploads_named_in`) refuses it in `WikiPageSerializer.validate`
+  (400 on `content`) and in `archive._pages` (`ArchiveError`).
   Trash: `DELETE` stamps `deleted_at`/`deleted_by` (`Trashed`);
   `Wiki.objects` / `WikiPage.objects` are live only, `all_objects`
   everything; slugs stay taken; `pages/trash/?wiki=`, `wikis/trash/`,
@@ -2440,7 +2444,9 @@ asks a related column's owner lock. Inlines read only on update
 `get_inline_form_definitions` -> `frozen_inlines`). Transitions:
 `may_take`/`take` refuse (403) when its state field is frozen. Deletes:
 `destroy` 403, `ResourceDeleteView.get_object` 403, `delete_selected`
-deletes nothing (`delete_refusal`), toolbar/summary/form config via
+deletes nothing (`delete_refusal`; before it, `refused_deletions`
+asks `has_delete_permission(request, obj)` of each record, as does
+`restore_from_trash`: one refused, nothing done, `permission_refusal`), toolbar/summary/form config via
 `may_delete`. Summary JSON and form config gain `lock` (null or
 `{locked, message, fields (null = all but except), except, delete,
 everything}`); `everything` -> no *Edit*, form `readOnly`. `form.js`

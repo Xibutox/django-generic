@@ -5345,3 +5345,46 @@ msgstr "Un message qu'une page affiche une fois prêt, établi en arrière-plan.
 #: generic/sites/deferred.py
 msgid "Show"
 msgstr "Afficher"
+
+#: generic/sites/resources.py
+#, python-format
+msgid ""
+"Nothing was restored: you may not delete %(count)s of the selected "
+"records, so you may not restore it."
+msgid_plural ""
+"Nothing was restored: you may not delete %(count)s of the selected "
+"records, so you may not restore them."
+msgstr[0] ""
+"Rien n'a été restauré : vous ne pouvez pas supprimer %(count)s des "
+"enregistrements sélectionnés, donc pas le restaurer."
+msgstr[1] ""
+"Rien n'a été restauré : vous ne pouvez pas supprimer %(count)s des "
+"enregistrements sélectionnés, donc pas les restaurer."
+
+#: generic/sites/resources.py
+#, python-format
+msgid ""
+"Nothing was deleted: you may not delete %(count)s of the selected "
+"records."
+msgid_plural ""
+"Nothing was deleted: you may not delete %(count)s of the selected "
+"records."
+msgstr[0] ""
+"Rien n'a été supprimé : vous ne pouvez pas supprimer %(count)s des "
+"enregistrements sélectionnés."
+msgstr[1] ""
+"Rien n'a été supprimé : vous ne pouvez pas supprimer %(count)s des "
+"enregistrements sélectionnés."
+
+#: generic/wiki/serializers.py
+#, python-format
+msgid "This page shows images or files you may not open: %(addresses)s."
+msgstr ""
+"Cette page montre des images ou des fichiers que vous ne pouvez pas "
+"ouvrir : %(addresses)s."
+
+#: generic/wiki/archive.py
+msgid "The archive's pages show images or files you may not open."
+msgstr ""
+"Les pages de l'archive montrent des images ou des fichiers que vous ne "
+"pouvez pas ouvrir."

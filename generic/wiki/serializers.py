@@ -365,6 +365,24 @@ class WikiPageSerializer(serializers.ModelSerializer):
                 {"slug": _("Another page of this wiki has this address.")}
             )
 
+        user = getattr(request, "user", None)
+
+        if "content" in attrs and user is not None:
+            from generic.wiki.access import unreadable_uploads
+
+            refused = unreadable_uploads(user, attrs["content"])
+
+            if refused:
+                raise serializers.ValidationError(
+                    {
+                        "content": _(
+                            "This page shows images or files you may not "
+                            "open: %(addresses)s."
+                        )
+                        % {"addresses": ", ".join(refused)}
+                    }
+                )
+
         return attrs
 
 

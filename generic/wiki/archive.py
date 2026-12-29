@@ -450,6 +450,7 @@ def _pages(
     addresses: dict[str, str],
     user: Any,
 ) -> int:
+    from generic.wiki.access import unreadable_uploads
     from generic.wiki.serializers import RESERVED_SLUGS
 
     def local(match: re.Match) -> str:
@@ -542,6 +543,16 @@ def _pages(
             created_by=user,
             updated_by=user,
         )
+        # An address left as it was names an upload of this site, not
+        # of the archive: one its importer may not open stays shut.
+        if user is not None and unreadable_uploads(user, page.content):
+            raise ArchiveError(
+                gettext(
+                    "The archive's pages show images or files you may "
+                    "not open."
+                )
+            )
+
         # Cleaned on the way in, like a page typed in the editor.
         page.save()
         created[key] = page

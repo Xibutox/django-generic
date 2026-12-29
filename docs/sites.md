@@ -194,7 +194,7 @@ model nobody declared pages of its own. See
 | `get_detail_fieldsets(request)`, `get_detail_stats(request)` | The attributes |
 | `has_module_permission(request)` | Any permission on the model |
 | `has_view_permission(request, obj=None)` | `view` or `change`, as in the admin |
-| `has_add_permission`, `has_change_permission`, `has_delete_permission` | The model permission |
+| `has_add_permission`, `has_change_permission`, `has_delete_permission` | The model permission. `has_delete_permission(request, obj)` is asked of every record of a *Delete selected* and of a trash's *Restore*: one refused, nothing is deleted or restored, and the answer says how many stood in the way |
 | `save_model(request, serializer, change)` | `serializer.save()` |
 | `delete_model(request, obj)` | `obj.delete()` |
 | `get_actions(request)` | `actions`, filtered on each action's permissions |
