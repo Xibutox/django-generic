@@ -111,7 +111,7 @@ def test_a_lists_charts_start_folded_and_stay_as_left(signed_in):
     )
 
 
-def test_a_records_buttons_share_the_pages_row(signed_in, desk):
+def test_a_records_buttons_join_the_pages(signed_in, desk):
     page = signed_in
     page.set_viewport_size(SCALED)
     page.goto(f"/example/ticket/{desk['login'].pk}/")
@@ -124,14 +124,15 @@ def test_a_records_buttons_share_the_pages_row(signed_in, desk):
     expect(actions).to_be_visible()
     expect(edit).to_be_visible()
 
-    # One row of buttons: the record's, then the page's.
-    for group in (state, actions):
-        assert group.bounding_box()["y"] + group.bounding_box()[
-            "height"
-        ] / 2 == pytest.approx(
-            edit.bounding_box()["y"] + edit.bounding_box()["height"] / 2,
-            abs=2,
-        )
+    # In the header, beside the page's: where they wrap depends on the
+    # fonts, but the window never scrolls sideways for them.
+    assert state.bounding_box()["y"] == pytest.approx(
+        actions.bounding_box()["y"], abs=1
+    )
+    assert page.evaluate(
+        "document.documentElement.scrollWidth"
+        " <= document.documentElement.clientWidth"
+    )
 
     # The last change under the title; no bar left above the figures.
     expect(header.locator(".page-header__text .summary__last")).to_be_visible()

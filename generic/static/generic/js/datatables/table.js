@@ -226,8 +226,10 @@
     var scrolled = Math.abs(box.scrollLeft);
     var scrolls = hidden >= SCROLL_SLACK;
 
-    frame.classList.toggle("dt-cut-start", scrolls && scrolled > 1);
-    frame.classList.toggle("dt-cut-end", scrolls && scrolled < hidden - 1);
+    // Within the slack of an edge is at it: a scaled screen leaves the
+    // scroll a fraction of a pixel short of its end.
+    frame.classList.toggle("dt-cut-start", scrolls && scrolled >= SCROLL_SLACK);
+    frame.classList.toggle("dt-cut-end", scrolls && scrolled <= hidden - SCROLL_SLACK);
   };
 
   GenericDataTable.prototype.watchScrollBox = function () {
