@@ -333,6 +333,10 @@ class ModelResource(PagesMixin, DeferredMessagesMixin):
     charts: Sequence[Any] = ()
     #: Charts drawn above the list, following its filters, by name.
     list_charts: Sequence[str] = ()
+    #: The list's charts start folded to their titles, so that the table
+    #: is what the page opens on; a reader who unfolds one keeps it open
+    #: in their browser. False draws them open.
+    list_charts_folded: bool = True
     #: Charts on the summary page: "<related table>.<chart of its
     #: resource>", narrowed to the record.
     detail_charts: Sequence[str] = ()
@@ -1803,7 +1807,11 @@ class ModelResource(PagesMixin, DeferredMessagesMixin):
             for name in self.list_charts
         ]
 
-        return [config for config in configs if config]
+        return [
+            {**config, "folded": self.list_charts_folded}
+            for config in configs
+            if config
+        ]
 
     def get_detail_chart_configs(
         self,

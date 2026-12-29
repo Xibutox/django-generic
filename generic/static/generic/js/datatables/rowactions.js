@@ -174,6 +174,8 @@
         searchable: false,
         visible: true,
         className: "dt-row-actions",
+        // No title to see, one to hear: the column of each row's menu.
+        headerNode: el("span", "sr-only", t("Actions")),
         width: inline.length ? 3 + 2.25 * inline.length + "rem" : "3rem",
         defaultContent: "",
         render: function (data, type, row) {

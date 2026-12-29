@@ -52,6 +52,11 @@ def test_a_list_shows_its_rows_under_its_charts(signed_in):
     open_list(page)
 
     assert page.locator(".topbar").bounding_box()["height"] == 48
+    # Measured open: folded, they take a line each.
+    for button in page.locator(".chart-card__fold").all():
+        button.click()
+    expect(page.locator(".chart-grid .chart-card.is-folded")).to_have_count(0)
+
     for card in page.locator(".chart-grid .chart-card__body").all():
         # 28% of the window at most.
         assert card.bounding_box()["height"] <= 730 * 0.28 + 1
@@ -67,28 +72,21 @@ def test_a_full_hd_window_keeps_its_spacing(signed_in):
     assert page.locator(".topbar").bounding_box()["height"] == 56
 
 
-def test_a_folded_chart_stays_folded_and_unfolds(signed_in):
+def test_a_lists_charts_start_folded_and_stay_as_left(signed_in):
     page = signed_in
     page.set_viewport_size(SCALED)
     open_list(page)
-    before = rows_in_view(page)
+    cards = page.locator(".chart-grid .chart-card")
 
-    for button in page.locator(".chart-card__fold").all():
-        button.click()
-
+    # Folded at first: the table is what the page opens on.
+    expect(cards.first).to_have_class(has_class("is-folded"))
     expect(page.locator(".chart-grid .chart-card.is-folded")).to_have_count(
-        page.locator(".chart-grid .chart-card").count()
+        cards.count()
     )
-    assert rows_in_view(page) > before
+    folded = rows_in_view(page)
 
-    # Remembered in this browser.
-    page.reload()
-    expect(page.locator("#datatable tbody tr")).to_have_count(10)
-    card = page.locator(".chart-grid .chart-card").first
-    expect(card).to_have_class(has_class("is-folded"))
-    expect(card.locator(".chart-card__canvas")).to_be_hidden()
-
-    # Opened again, it draws at its width.
+    # Opened, it draws at its width.
+    card = cards.first
     card.locator(".chart-card__fold").click()
     expect(card).not_to_have_class(has_class("is-folded"))
     expect(card.locator(".chart-card__canvas canvas")).to_be_visible()
@@ -96,21 +94,49 @@ def test_a_folded_chart_stays_folded_and_unfolds(signed_in):
         card.locator(".chart-card__canvas canvas").bounding_box()["width"]
         > 200
     )
+    assert rows_in_view(page) < folded
+
+    # Remembered in this browser.
+    page.reload()
+    expect(page.locator("#datatable tbody tr")).to_have_count(10)
+    card = page.locator(".chart-grid .chart-card").first
+    expect(card).not_to_have_class(has_class("is-folded"))
+    expect(card.locator(".chart-card__canvas canvas")).to_be_visible()
+
+    # Folded again, it stays so.
+    card.locator(".chart-card__fold").click()
+    page.reload()
+    expect(page.locator(".chart-grid .chart-card").first).to_have_class(
+        has_class("is-folded")
+    )
 
 
-def test_a_records_buttons_and_last_change_share_a_line(signed_in, desk):
+def test_a_records_buttons_join_the_pages(signed_in, desk):
     page = signed_in
     page.set_viewport_size(SCALED)
     page.goto(f"/example/ticket/{desk['login'].pk}/")
 
-    state = page.get_by_role("group", name="State")
-    actions = page.get_by_role("group", name="Actions")
+    header = page.locator(".page-header")
+    state = header.get_by_role("group", name="State")
+    actions = header.get_by_role("group", name="Actions")
+    edit = header.get_by_role("link", name="Edit")
     expect(state).to_be_visible()
     expect(actions).to_be_visible()
+    expect(edit).to_be_visible()
 
+    # In the header, beside the page's: where they wrap depends on the
+    # fonts, but the window never scrolls sideways for them.
     assert state.bounding_box()["y"] == pytest.approx(
         actions.bounding_box()["y"], abs=1
     )
+    assert page.evaluate(
+        "document.documentElement.scrollWidth"
+        " <= document.documentElement.clientWidth"
+    )
+
+    # The last change under the title; no bar left above the figures.
+    expect(header.locator(".page-header__text .summary__last")).to_be_visible()
+    expect(page.locator(".summary__bar")).to_be_hidden()
 
 
 def scale_display(page, factor, size=SCALED):

@@ -908,7 +908,8 @@
 
     // Folded to its title by its reader - above a list on a short
     // window, the table under it is what they came for. Remembered per
-    // page and chart in this browser.
+    // page and chart in this browser; until then, folded if the page
+    // says so (a list's charts, unless list_charts_folded = False).
     var foldKey = config.name
       ? "generic.chart.folded:" + window.location.pathname + ":" + config.name
       : "";
@@ -921,7 +922,7 @@
       view: "chart",
       period: config.period || "",
       linked: false,
-      folded: remembered(foldKey) === true,
+      folded: foldedAtFirst(foldKey, config),
 
       init: function () {
         var self = this;
@@ -1427,6 +1428,12 @@
    * Closed until opened. What it shows is remembered per table in this
    * browser, and travels with the table's saved views.
    */
+
+  function foldedAtFirst(key, config) {
+    var choice = remembered(key);
+
+    return typeof choice === "boolean" ? choice : config.folded === true;
+  }
 
   function remembered(key) {
     if (!key) {

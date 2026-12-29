@@ -74,6 +74,9 @@ def test_the_paging_buttons_are_as_tall_as_the_page_length(signed_in):
 def test_a_chart_period_picker_is_a_small_control(signed_in):
     page = signed_in
     open_list(page)
+    # A list's charts start folded; a picker is an open card's.
+    for button in page.locator(".chart-card__fold").all():
+        button.click()
 
     period = page.locator(".chart-card__period").first
     expect(period).to_be_visible()

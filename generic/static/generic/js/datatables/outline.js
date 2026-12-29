@@ -2321,6 +2321,8 @@
     button.type = "button";
     button.append(icon(config.icon || "account_tree"), el("span", "dt-tool__label", label));
     button.setAttribute("aria-pressed", "false");
+    // Its label hides on a narrow window: the name stays.
+    button.setAttribute("aria-label", label);
     button.addEventListener("click", function () {
       view.show(!view.active);
       remember(view.controller, view.active);

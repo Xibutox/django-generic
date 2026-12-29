@@ -119,6 +119,20 @@ The format is [Keep a Changelog](https://keepachangelog.com).
   turns them off (docs/outlines.md, Each model its colour).
 
 ### Changed
+- A record's page shows one row of buttons: its state buttons and
+  actions join the page's own (*Edit*, *Watch*...), and its last change
+  sits under its title.
+- A list's charts start folded to their titles, so the page opens on
+  the table; a reader who opens one keeps it open in their browser.
+  `list_charts_folded = False` on a resource draws them open.
+- The selection bar draws a button for each action instead of a menu
+  and *Apply*; past five, the rest are listed under *More actions*.
+- A deferred message longer than three lines is folded, with *Show
+  more*.
+- A table cut by its box shades the edge it is cut at, until it is
+  scrolled there.
+- "Add Ticket" reads "Add ticket" (French "Ajouter ticket"): a model's
+  label inside a sentence starts in lower case, an acronym excepted.
 - Whoever creates, copies or imports a wiki owns it and writes its
   pages: copying a wiki's pages and importing an archive need
   `add_wiki` only, no longer `add_wikipage` too.
@@ -128,6 +142,14 @@ The format is [Keep a Changelog](https://keepachangelog.com).
   address.
 
 ### Fixed
+- Accessibility: on a narrow window the search button, the
+  application's link and the table's tools kept their names when their
+  text was hidden; the row actions' column, an inline's and a tree's
+  button columns are named; a tree's leaves no longer show screen
+  readers a button without a name; a filter's button names what it
+  shows ("Filter Team: All").
+- An inline's count left out the blank row a form opens with until it
+  is typed into.
 - `seed_example` no longer fails on a database never seeded (the wiki
   step shadowed its users); a test runs it on an empty database.
 - A cell emptied in a grid or an outline is cleared: a date, number or

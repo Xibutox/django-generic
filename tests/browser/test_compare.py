@@ -5,6 +5,8 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import expect
 
+from tests.browser.selection import run_on_selection
+
 pytestmark = pytest.mark.browser
 
 LIST = "/example/ticket/"
@@ -23,9 +25,7 @@ def compared(page, desk, admin, sign_in):
     for reference in ("SD-1001", "SD-1002", "SD-1004"):
         row(page, reference).locator(".dt-row-check").check()
 
-    bar = page.locator(".dt-selection-bar")
-    bar.locator(".dt-selection-bar__action").select_option("__compare__")
-    bar.get_by_role("button", name="Apply").click()
+    run_on_selection(page, "__compare__")
 
     page.wait_for_url("**/example/ticket/compare/?ids=*")
     expect(page.locator(".compare-table")).to_be_visible()
@@ -73,9 +73,7 @@ def test_one_row_ticked_is_not_compared(page, desk, admin, sign_in):
     page.goto(LIST)
     row(page, "SD-1001").locator(".dt-row-check").check()
 
-    bar = page.locator(".dt-selection-bar")
-    bar.locator(".dt-selection-bar__action").select_option("__compare__")
-    bar.get_by_role("button", name="Apply").click()
+    run_on_selection(page, "__compare__")
 
     expect(page.locator(".toast")).to_contain_text("Tick between 2 and 6")
     assert "/compare/" not in page.url

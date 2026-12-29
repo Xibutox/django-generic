@@ -147,7 +147,10 @@ with `data`.
 request carries the table's current filters and search; a click on a bar,
 a slice or a heatmap cell filters the table on what was clicked, for
 both dimensions when there are two, if the column has a filter that can
-say it.
+say it. They start folded to their titles, so the page opens on the
+table: nothing is fetched until a reader unfolds one, and the browser
+remembers the choice per page and chart. `list_charts_folded = False`
+on the resource draws them open.
 
 **On a summary page** — through the related tables, so a chart about a
 record is always a chart of its related rows:

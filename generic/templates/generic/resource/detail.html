@@ -48,11 +48,16 @@
       </div>
     </template>
 
-    {# One line under the title: the state buttons, the actions and   #}
-    {# the last change share it, wrapping only when they must, so the #}
-    {# figures and fields start as high as they can.                  #}
+    {# The state buttons and the actions join the page's own buttons,  #}
+    {# and the last change goes under the title (summary.js, toHeader): #}
+    {# one row of buttons, and the figures start right under it. Here, #}
+    {# on one line, where a page has no header to take them.          #}
     <div class="summary__bar"
-         x-show="(data.transitions && data.transitions.length) || data.actions.length || (data.history && data.history.last)">
+         x-ref="bar"
+         x-show="!inHeader && ((data.transitions && data.transitions.length) || data.actions.length || (data.history && data.history.last))">
+      <div class="summary__buttons"
+           x-ref="buttons"
+           x-show="(data.transitions && data.transitions.length) || data.actions.length">
       {# What this reader may do to the record's state, now: its        #}
       {# transitions (generic.sites.transitions).                        #}
       <template x-if="data.transitions && data.transitions.length">
@@ -86,17 +91,17 @@
         </div>
       </template>
 
+      </div>
+
       {# Who touched this last, from the history the record keeps. The   #}
       {# tab below has the rest of the story.                            #}
-      <template x-if="data.history && data.history.last">
-        <p class="summary__last">
-          {% icon "history" "icon--sm" %}
-          <span x-text="lastChange()"></span>
-          <button type="button" class="button button--link" @click="openHistory()">
-            {% translate "See the history" %}
-          </button>
-        </p>
-      </template>
+      <p class="summary__last" x-ref="last" x-show="data.history && data.history.last">
+        {% icon "history" "icon--sm" %}
+        <span x-text="lastChange()"></span>
+        <button type="button" class="button button--link" @click="openHistory()">
+          {% translate "See the history" %}
+        </button>
+      </p>
     </div>
 
     <template x-if="data.stats.length">

@@ -80,6 +80,8 @@
         counts: {},
         collapsed: {},
         busy: false,
+        // The buttons and the last change moved to the page's header.
+        inHeader: false,
         // How many tabs are drawn in the bar. The rest are behind the
         // button at its end; everything shows until the bar has been
         // measured, so a slow first paint is never a bar with gaps.
@@ -112,6 +114,11 @@
           }
 
           this.active = names.indexOf(wanted) !== -1 ? wanted : names[0] || "";
+
+          // Once Alpine has drawn them: moved, they stay bound.
+          this.$nextTick(function () {
+            self.toHeader();
+          });
 
           // After every deferred script, DataTables among them.
           Generic.ready(function () {
@@ -272,6 +279,27 @@
         },
 
         /** The last thing the history has to say, in one line. */
+        /**
+         * The record's buttons beside the page's (Edit, Watch...), its
+         * last change under its title: a single row of buttons above
+         * the record, not two. A page with no header keeps them in the
+         * bar above the figures.
+         */
+        toHeader: function () {
+          var header = this.$root.ownerDocument.querySelector(".page-header");
+          var tools = header && header.querySelector(".page-header__tools");
+          var text = header && header.querySelector(".page-header__text");
+
+          if (!tools || !text || this.$root.closest(".dialog")) {
+            return;
+          }
+
+          tools.insertBefore(this.$refs.buttons, tools.firstChild);
+          text.appendChild(this.$refs.last);
+          this.inHeader = true;
+          header.classList.add("page-header--record");
+        },
+
         lastChange: function () {
           var last = this.data.history && this.data.history.last;
 

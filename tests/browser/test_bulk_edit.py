@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import expect
 
 from example.models import Ticket
+from tests.browser.selection import run_on_selection
 
 pytestmark = pytest.mark.browser
 
@@ -27,9 +28,7 @@ def dialog(page, desk, admin, sign_in):
     for reference in ("SD-1001", "SD-1004"):
         row(page, reference).locator(".dt-row-check").check()
 
-    bar = page.locator(".dt-selection-bar")
-    bar.locator(".dt-selection-bar__action").select_option("__bulk_edit__")
-    bar.get_by_role("button", name="Apply").click()
+    run_on_selection(page, "__bulk_edit__")
 
     dialog = page.get_by_role("dialog")
     expect(dialog).to_contain_text("Edit the selected tickets")

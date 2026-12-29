@@ -81,6 +81,10 @@ def workload(self, request, ticket): ...
 A place the resource does not have is refused at registration, with the
 places it has.
 
+A message longer than three lines - a line and its report, say - shows
+its first three and a *Show more* button, so that on a phone the record
+under it stays in sight; *Show less* folds it again.
+
 ## Who sees it, and when
 
 | | |

@@ -90,7 +90,7 @@ def test_a_modifier_click_still_opens_the_page(page, admin, sign_in, stock):
     page.goto("/example/equipment/")
 
     add = page.locator(".toolbar a[data-record-dialog]").first
-    expect(add).to_have_attribute("data-record-dialog", "Add Equipment")
+    expect(add).to_have_attribute("data-record-dialog", "Add equipment")
 
     with page.context.expect_page() as opened:
         add.click(modifiers=["ControlOrMeta"])
