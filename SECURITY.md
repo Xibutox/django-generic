@@ -60,7 +60,7 @@ identifier, with the reason here, until a fixed release exists:
 
 | Identifier | Package | Why it does not apply | Drop when |
 | --- | --- | --- | --- |
-| *None at present* | | | |
+| CVE-2026-137940 | Pillow 13.0.0 | A crash in `ImageMath`'s integer divide and modulo on a crafted TIFF; nothing in django-generic or its examples calls `ImageMath` | A Pillow release fixes it |
 
 The seven Twisted advisories listed here until November 2026 (its IMAP,
 telnet, XMPP, IRC and DNS code, and a header parsed too leniently by
