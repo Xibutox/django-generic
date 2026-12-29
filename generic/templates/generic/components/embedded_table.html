@@ -1,0 +1,4 @@
+{# What {% generic_table %} and {% generic_related %} draw: a table, or  #}
+{# nothing for a reader who may not see it. The page extends           #}
+{# generic/datatable.html, which loads the tables' scripts.            #}
+{% if config %}{% include "generic/components/table.html" with config=config id=id %}{% endif %}

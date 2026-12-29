@@ -2312,3 +2312,16 @@ msgstr "%(logged)s h passées ; les tickets fermés de l'équipe ont pris %(aver
 #: example/resources.py
 msgid "... and %(count)s more."
 msgstr "... et %(count)s de plus."
+
+#: example/views.py
+#, python-format
+msgid "Desk for %(customer)s"
+msgstr "Bureau de %(customer)s"
+
+#: example/resources.py
+msgid "Desk view"
+msgstr "Vue bureau"
+
+#: example/templates/example/customer_desk.html
+msgid "Every ticket of the desk"
+msgstr "Tous les tickets du support"

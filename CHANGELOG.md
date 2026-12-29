@@ -13,6 +13,13 @@ The format is [Keep a Changelog](https://keepachangelog.com).
 ## [Unreleased]
 
 ### Added
+- A resource's features in a class-based view of the project's own:
+  `ResourceMixin` (`resource = "app.model"`, its view permission, the
+  record of the address through `get_queryset`, `resource_table()`,
+  `related_table()`), and the tags `{% generic_table %}` and
+  `{% generic_related %}` beside `{% generic_chart %}`, each drawing
+  nothing for a reader who may not see it (docs/pages.md, In a view of
+  your own). The example's customers have a *Desk view*.
 - A question before a cell is written: `get_cell_questions(request,
   obj, changes)` on a resource returns `[{name, label, type:
   "boolean", default, help}]`; a grid or an outline asks the server

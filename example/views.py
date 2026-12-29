@@ -20,7 +20,7 @@ from django.views.generic import TemplateView
 from example.api import AgentTableViewSet, TicketTableViewSet
 from example.models import Agent, Team, Ticket, TimeEntry
 from generic.events.models import Notification, NotificationLevel
-from generic.sites import site
+from generic.sites import ResourceMixin, site
 from generic.sites.views import GridView, SiteViewMixin
 from generic.views import (
     DataTableView,
@@ -715,3 +715,41 @@ class EventsDemoView(LoginRequiredMixin, PageMixin, TemplateView):
             )
 
         return self.get(request, *args, **kwargs)
+
+
+# ---------------------------------------------------------------------
+# A class-based view of the project's own, built from the resources:
+# ResourceMixin and the generic_table / generic_related / generic_chart
+# tags (docs/pages.md, "In a view of your own").
+# ---------------------------------------------------------------------
+
+
+class CustomerDeskView(ResourceMixin, TemplateView):
+    """One customer at a glance, outside the resource's own pages: its
+    tickets and its hours as on its summary, the open tickets of the
+    whole desk, and a chart - each with its filters, views, actions,
+    exports and live updates, each behind its permission."""
+
+    resource = "example.customer"
+    template_name = "example/customer_desk.html"
+
+    def get_page_title(self) -> str:
+        return gettext("Desk for %(customer)s") % {
+            "customer": self.get_object()
+        }
+
+    def get_breadcrumbs(self) -> list[Breadcrumb]:
+        return [
+            Breadcrumb(
+                label=self.get_resource().get_label_plural(),
+                url=self.get_resource().get_list_url(),
+            ),
+            Breadcrumb(label=str(self.get_object())),
+        ]
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        # Another resource than the view's: the tag takes its label.
+        context["time_spent"] = self.related_table("time_spent")
+
+        return context

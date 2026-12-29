@@ -210,6 +210,65 @@ or `{% url 'site:example_customer_map' %}` and
 `site:data_services_runbook` for a data resource. The routes sit before
 the record's own, so `<pk>/<name>/` is never read as a key.
 
+## In a view of your own
+
+A page that belongs to no resource - a team's desk, a report across
+models - is a class-based view of the project's, mounted in its own
+URLconf. It still draws what the resources declare: `ResourceMixin`
+gives it a resource behind its permission, and template tags place the
+tables and charts.
+
+```python
+from django.views.generic import TemplateView
+from generic.sites import ResourceMixin
+
+
+class CustomerDeskView(ResourceMixin, TemplateView):
+    resource = "example.customer"   # a label, the model, or the resource class
+    template_name = "example/customer_desk.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["time_spent"] = self.related_table("time_spent")
+        return context
+
+# urls.py: path("customers/<int:pk>/desk/", CustomerDeskView.as_view())
+```
+
+```django
+{% extends "generic/datatable.html" %}
+{% load generic_ui %}
+
+{% block content %}
+  {% generic_related object "tickets" %}
+  {% generic_table time_spent id="time-spent" %}
+  {% generic_table "example.ticket" key="customer-desk" %}
+  {% generic_chart "example.ticket" "opened" %}
+{% endblock %}
+```
+
+| `ResourceMixin` | |
+| --- | --- |
+| Sign-in and permission | A signed-in reader holding the resource's view permission; 403 otherwise. The site is `generic.sites.site` unless `as_view(site=...)` names another |
+| `self.get_object()` | With `pk` in the address (`record_kwarg`), the record, found through the resource's `get_queryset` and `has_view_permission(request, obj)`; 404 otherwise. `object` in the context |
+| `self.resource_table(key, **options)` | The resource's table with a saved layout of its own, `key`; None for a reader who may not see it |
+| `self.related_table(name, obj=None)` | A related table of the record (or of `obj`), as on its summary; None for a reader who may not see the record or the rows |
+| Context | `resource`, `opts`, `object`, and the frame's title, breadcrumbs and toolbar (`get_page_title`, `get_breadcrumbs`, `get_toolbar_items`) |
+
+| Tag | Draws |
+| --- | --- |
+| `{% generic_table "app.model" key="..." %}` | That resource's table; `key` names its saved layout on the page (default the label), `id` the element |
+| `{% generic_table config id="..." %}` | A table a view built (`resource_table`, `related_table`) |
+| `{% generic_related record "name" %}` | The record's related table `name` |
+| `{% generic_chart "app.model" "name" %}` | A chart the resource declares |
+
+Every tag draws nothing for a reader who may not see what it shows, and
+raises `ImproperlyConfigured` for a name of nothing. The tables keep
+everything the resource gives them: filters, saved views, actions,
+exports, live updates. The template extends `generic/datatable.html`,
+which loads their scripts. In the example: a customer's *Desk view*
+button, `/demo/customers/<pk>/desk/`.
+
 ## When it is not the tool
 
 - A page that belongs to **no resource** — a dashboard of the team, a

@@ -166,6 +166,88 @@ def generic_chart(
     return {"chart": chart_entries([config])[0] if config else None}
 
 
+def _embedding_site(context: Any) -> Any:
+    from generic.sites import site as default_site
+
+    return context.get("generic_site") or default_site
+
+
+@register.inclusion_tag(
+    "generic/components/embedded_table.html", takes_context=True
+)
+def generic_table(
+    context: Any,
+    source: Any,
+    key: str = "",
+    id: str = "",
+    **options: Any,
+) -> dict[str, Any]:
+    """Draw a resource's table anywhere - filters, saved views, actions,
+    exports and live updates included::
+
+        {% generic_table "example.customer" key="workload" %}
+        {% generic_table tickets id="tickets" %}
+
+    ``source`` is a resource's label, or a configuration a view built
+    (``ResourceMixin.resource_table``). ``key`` names the table's saved
+    layout on this page (default: the label). Nothing is drawn for a
+    reader who may not see the resource. The page extends
+    ``generic/datatable.html``.
+    """
+    from django.core.exceptions import ImproperlyConfigured
+    from django.utils.text import slugify
+
+    from generic.sites.embed import find_resource, resource_table
+
+    if isinstance(source, dict) or source is None:
+        config = source
+        name = key or "table"
+    else:
+        resource = find_resource(_embedding_site(context), source)
+
+        if resource is None:
+            raise ImproperlyConfigured(
+                f"No resource is registered for {source}."
+            )
+
+        name = key or resource.label_lower
+        config = resource_table(
+            context.get("request"), resource, name, **options
+        )
+
+    return {"config": config, "id": id or f"table-{slugify(name)}"}
+
+
+@register.inclusion_tag(
+    "generic/components/embedded_table.html", takes_context=True
+)
+def generic_related(
+    context: Any, obj: Any, name: str, id: str = ""
+) -> dict[str, Any]:
+    """Draw a record's related table, as on its summary page::
+
+        {% generic_related ticket "time_entries" %}
+
+    Nothing for a reader who may not see the record or its rows.
+    """
+    from django.core.exceptions import ImproperlyConfigured
+
+    from generic.sites.embed import related_table
+
+    site = _embedding_site(context)
+    resource = site.get_resource(type(obj))
+
+    if resource is None:
+        raise ImproperlyConfigured(
+            f"No resource is registered for {type(obj).__name__}."
+        )
+
+    return {
+        "config": related_table(context.get("request"), resource, obj, name),
+        "id": id or f"related-{resource.model_name}-{obj.pk}-{name}",
+    }
+
+
 @register.simple_tag
 def js_catalog_url() -> str:
     """URL of Django's JavaScript catalog, or an empty string.
