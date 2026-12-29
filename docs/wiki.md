@@ -573,6 +573,12 @@ is put in the page as an ordinary image:
   else it is not found (`404`). Signed out, the sign-in page. An
   upload sent without a wiki, by an editor from before, is its
   uploader's alone until a page shows it.
+- **Naming one**: since a page opens what it shows, a page is saved
+  only with uploads its writer may open: one naming the image or file
+  of a wiki its writer does not read - in an `<img>`, a link or plain
+  text - is refused (`400`, on `content`), and so is an archive whose
+  pages do (`access.unreadable_uploads`). An address of nothing is left
+  alone.
 - **What**: PNG, JPEG, GIF or WebP only, told by the name's extension
   **and** by the file's first bytes - a `.png` that is really a page is
   refused; never SVG, a document that can hold a script. The image is
