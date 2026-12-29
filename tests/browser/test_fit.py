@@ -71,10 +71,17 @@ def test_a_table_cut_by_its_box_says_so_on_that_edge(signed_in):
     expect(frame).to_have_class(has_class("dt-cut-end"))
     expect(frame).not_to_have_class(has_class("dt-cut-start"))
 
-    page.evaluate("""() => {
+    # Scrolled to the end - again, while the columns still settle (their
+    # filters' options, the fonts): the end moves with them.
+    page.wait_for_function(
+        """() => {
           const box = document.querySelector("#datatable").parentElement;
           box.scrollLeft = box.scrollWidth;
-        }""")
+
+          return !box.parentElement.classList.contains("dt-cut-end");
+        }""",
+        polling=200,
+    )
     expect(frame).to_have_class(has_class("dt-cut-start"))
     expect(frame).not_to_have_class(has_class("dt-cut-end"))
 
