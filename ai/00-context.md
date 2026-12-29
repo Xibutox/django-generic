@@ -1451,6 +1451,23 @@ registration (`check_pages`). In templates: `{% include
 `extrastyle`. Example: `example/pages.py` (customer map + GeoJSON,
 ticket timeline, service runbook), `docs/pages.md`.
 
+### 5.13b Resources in a view of your own (`ResourceMixin`)
+
+`generic/sites/embed.py`. `class V(ResourceMixin, TemplateView)` with
+`resource = "app.model"` (or the model, or the resource class): signed
+in + `has_view_permission` (403), site defaults to `generic.sites.site`;
+`get_resource()`, `get_object()` (`record_kwarg="pk"`, through
+`get_queryset` + `has_view_permission(request, obj)`, else 404),
+`resource_table(key, **options)` (= `get_page_table_config`, None when
+not allowed), `related_table(name, obj=None)`; context `resource`,
+`opts`, `object`. Template extends `generic/datatable.html`. Tags
+(`generic_ui`): `{% generic_table "app.model" key= id= %}` or
+`{% generic_table config %}`, `{% generic_related obj "name" %}`
+(both through `components/embedded_table.html`: nothing when not
+allowed), `{% generic_chart %}`. Example: `CustomerDeskView`
+(`/demo/customers/<pk>/desk/`, *Desk view* on a customer). Tests:
+`tests/sites/test_embed.py`.
+
 ### 5.14 Searches that ignore accents (`generic.search`)
 
 ```python

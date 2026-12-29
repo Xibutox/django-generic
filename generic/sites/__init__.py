@@ -107,6 +107,7 @@ from generic.sites.data import DataResource, RelatedRows, RowLink
 from generic.sites.decorators import action, display
 from generic.sites.deferred import DeferredMessage, deferred_message
 from generic.sites.duplicates import Duplicate
+from generic.sites.embed import ResourceMixin
 from generic.sites.form_pages import (
     FormPageView,
     FormViewMixin,
@@ -163,6 +164,7 @@ __all__ = [
     "ResourceAction",
     "ResourceFormPageView",
     "ResourcePage",
+    "ResourceMixin",
     "ResourcePageView",
     "RowLink",
     "Shortcut",

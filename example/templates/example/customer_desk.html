@@ -1,0 +1,23 @@
+{% extends "generic/datatable.html" %}
+{% load i18n generic_ui %}
+
+{# A view of the project's own (example.views.CustomerDeskView), drawn #}
+{# from what the resources declare. Each tag draws nothing for a reader #}
+{# who may not see it.                                                  #}
+
+{% block content %}
+  <div id="datatable-error" class="callout callout--danger" role="alert" hidden></div>
+
+  <section class="stack">
+    <h2>{% translate "Tickets" %}</h2>
+    {% generic_related object "tickets" %}
+
+    <h2>{% translate "Time spent" %}</h2>
+    {% generic_table time_spent id="time-spent" %}
+
+    <h2>{% translate "Every ticket of the desk" %}</h2>
+    {% generic_table "example.ticket" key="customer-desk" %}
+
+    {% generic_chart "example.ticket" "opened" height="18rem" %}
+  </section>
+{% endblock %}

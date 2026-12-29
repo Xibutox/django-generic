@@ -1369,6 +1369,18 @@ class CustomerResource(ModelResource):
     # Above the sections: "<related table>.<chart>".
     detail_charts = ("time_spent.hours_by_month", "tickets.opened")
 
+    def get_record_links(self, request: Any, customer: Any) -> list[Any]:
+        """The customer's desk: a class-based view of the example's own,
+        drawn from the resources (example.views.CustomerDeskView)."""
+        return [
+            ToolbarItem(
+                url=reverse("example:customer-desk", args=[customer.pk]),
+                label=gettext("Desk view"),
+                icon="space_dashboard",
+                variant="ghost",
+            )
+        ]
+
     def get_list_queryset(self, request: Any) -> QuerySet:
         return (
             super()

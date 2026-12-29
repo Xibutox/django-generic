@@ -76,6 +76,12 @@ urlpatterns = [
         views.AgentDetailView.as_view(),
         name="agent-detail",
     ),
+    # -- a view of the project's own, built from the resources ---------
+    path(
+        "customers/<int:pk>/desk/",
+        views.CustomerDeskView.as_view(),
+        name="customer-desk",
+    ),
     # -- events ----------------------------------------------------------
     path("events/", views.EventsDemoView.as_view(), name="events"),
     # A page about one record whose table is meant to be written in.
