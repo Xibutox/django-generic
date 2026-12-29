@@ -68,6 +68,40 @@
   padding: 0;
 }
 
+/* Columns cut by the box: a shade on the edge they are cut at, over the
+   rows and the header alike (table.js, markCutColumns). */
+.dt-container .dt-layout-table {
+  position: relative;
+}
+
+.dt-container .dt-layout-table::before,
+.dt-container .dt-layout-table::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  width: 1.5rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.dt-container .dt-layout-table::before {
+  left: 0;
+  background: linear-gradient(to right, var(--shadow-edge, rgba(15, 23, 42, 0.18)), transparent);
+}
+
+.dt-container .dt-layout-table::after {
+  right: 0;
+  background: linear-gradient(to left, var(--shadow-edge, rgba(15, 23, 42, 0.18)), transparent);
+}
+
+.dt-container .dt-layout-table.dt-cut-start::before,
+.dt-container .dt-layout-table.dt-cut-end::after {
+  opacity: 1;
+}
+
 /* A long table scrolls down inside the same box, framed to the window
    by table_frame.js, and its header stays at the top of it: the
    toolbar, the titles and the paging in sight together. */
@@ -377,8 +411,14 @@ table.dataTable tbody td a.dt-row-link:focus-visible {
 }
 
 @media (max-width: 860px) {
+  /* Out of sight, still the button's name. */
   .dt-tool__label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .dt-toolbar__search {
@@ -664,7 +704,15 @@ table.dataTable.is-grid > tbody > tr.grid-draft__message > td {
 
 .dt-selection-bar .input {
   width: auto;
-  min-width: 14rem;
+  min-width: 12rem;
+}
+
+/* What the selection may be used for: a button each, the rest listed. */
+.dt-selection-bar__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 /* -- Columns ----------------------------------------------------------- */

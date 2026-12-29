@@ -95,6 +95,7 @@
 
     var level = ICONS[answer.level] ? answer.level : "info";
     var body = el("div", "deferred-message__body");
+    var content = el("div", "deferred-message__content");
 
     element.className = "callout callout--" + CALLOUTS[level] +
       " deferred-message deferred-message--" + level;
@@ -102,13 +103,15 @@
     element.setAttribute("aria-busy", "false");
     element.textContent = "";
     element.appendChild(icon(ICONS[level]));
-    body.appendChild(el("div", "deferred-message__text", answer.message));
+    content.appendChild(el("div", "deferred-message__text", answer.message));
 
     if ((answer.report || []).length && Generic.operations) {
-      body.appendChild(Generic.operations.tree(answer.report, 0));
+      content.appendChild(Generic.operations.tree(answer.report, 0));
     }
 
+    body.appendChild(content);
     element.appendChild(body);
+    fold(content, body);
 
     // Asked for by a button: it may be asked for again.
     if (element.getAttribute("data-deferred-trigger") === "click") {
@@ -118,6 +121,41 @@
     // Read, it may go: a cross, once there is something to close.
     element.appendChild(closeButton(element));
     finish(element, answer);
+  }
+
+  /**
+   * A long message folded to its first lines, with a button to read the
+   * rest: above a record, on a phone, a report of twenty lines would
+   * push the record out of sight.
+   */
+  function fold(content, body) {
+    content.classList.add("is-folded");
+
+    // Nothing hidden: nothing to unfold.
+    if (content.scrollHeight <= content.clientHeight + 1) {
+      content.classList.remove("is-folded");
+
+      return;
+    }
+
+    var button = el("button", "button button--sm button--ghost deferred-message__more");
+    var id = "deferred-content-" + Math.random().toString(36).slice(2, 10);
+
+    content.id = id;
+    button.type = "button";
+    button.setAttribute("aria-controls", id);
+
+    function show(folded) {
+      content.classList.toggle("is-folded", folded);
+      button.setAttribute("aria-expanded", folded ? "false" : "true");
+      button.textContent = folded ? t("Show more") : t("Show less");
+    }
+
+    button.addEventListener("click", function () {
+      show(!content.classList.contains("is-folded"));
+    });
+    show(true);
+    body.appendChild(button);
   }
 
   function closeButton(element) {

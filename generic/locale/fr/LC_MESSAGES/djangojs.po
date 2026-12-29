@@ -3030,3 +3030,11 @@ msgstr "En cours..."
 #: generic/static/generic/js/deferred.js
 msgid "Again"
 msgstr "Recommencer"
+
+#: generic/static/generic/js/deferred.js
+msgid "Show less"
+msgstr "Afficher moins"
+
+#: generic/static/generic/js/datatables/selection.js
+msgid "More actions"
+msgstr "Autres actions"

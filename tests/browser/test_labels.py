@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import expect
 
 from example.models import Equipment, Supplier
+from tests.browser.selection import run_on_selection
 
 pytestmark = pytest.mark.browser
 
@@ -38,9 +39,7 @@ def test_the_ticked_rows_are_printed_with_their_codes(
             ".dt-row-check"
         ).check()
 
-    bar = page.locator(".dt-selection-bar")
-    bar.locator(".dt-selection-bar__action").select_option("print_labels")
-    bar.get_by_role("button", name="Apply").click()
+    run_on_selection(page, "print_labels")
 
     page.wait_for_url("**/example/equipment/labels/?ids=*")
     labels = page.locator(".print-label")

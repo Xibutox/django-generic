@@ -95,6 +95,13 @@
     title.append(icon(this.tabular ? "table_rows" : "view_agenda"), document.createTextNode(definition.title || definition.name));
     this.count = el("span", "badge");
     title.appendChild(this.count);
+
+    // Typed into, a new row counts; emptied again, it does not.
+    root.addEventListener("change", function () {
+      if (self.rows) {
+        self.count.textContent = String(self.filledCount());
+      }
+    });
     text.appendChild(title);
 
     if (definition.description) {
@@ -129,7 +136,11 @@
         headRow.appendChild(cell);
       });
 
-      headRow.appendChild(el("th", "inline-table__actions"));
+      var actionsHead = el("th", "inline-table__actions");
+
+      // Its buttons' column, named for a screen reader.
+      actionsHead.appendChild(el("span", "sr-only", t("Actions")));
+      headRow.appendChild(actionsHead);
       head.appendChild(headRow);
 
       this.body = el("tbody");
@@ -740,11 +751,23 @@
 
   /* -- State --------------------------------------------------------------- */
 
+  /**
+   * The rows the badge counts: kept or typed into. The blank row a form
+   * opens with, for a first entry, is not one yet.
+   */
+  Inline.prototype.filledCount = function () {
+    var self = this;
+
+    return this.rows.filter(function (row) {
+      return !row.deleted && !self.isBlank(row, self.rowValues(row));
+    }).length;
+  };
+
   Inline.prototype.update = function () {
     var definition = this.definition;
     var active = this.activeCount();
 
-    this.count.textContent = String(active);
+    this.count.textContent = String(this.filledCount());
     this.empty.hidden = this.rows.length > 0;
 
     if (this.tabular) {

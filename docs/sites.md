@@ -154,6 +154,7 @@ model nobody declared pages of its own. See
 | `tag_fields` | Fields drawn as coloured tags, in the table and on the summary page: `{"name": TagStyle(...)}` |
 | `charts` | `Chart` declarations, served at `api/<app>/<model>/charts/<name>/` |
 | `list_charts` | Charts drawn above the list, following its filters, by name |
+| `list_charts_folded` | `True` (default): the list's charts start folded to their titles until a reader opens one |
 | `detail_charts` | Charts on the summary page: `"<related table>.<chart>"`, narrowed to the record |
 | `object_page` | Where a record opens: `"detail"` (its summary, default) or `"change"` |
 | `detail_fieldsets` | The summary page's sections; the form's fieldsets by default |
@@ -514,8 +515,11 @@ semicolons, which is what Excel expects outside English locales.
 ### Selection and bulk actions
 
 Tick rows, or tick the header box and choose *every matching row*.
-The menu lists the actions the user may run; an action with `confirm`
-asks first. An action receives a plain queryset of the chosen rows —
+The selection bar draws a button for each thing the user may do with
+the rows - *Edit the selected...* first, then *Compare*, then the
+resource's actions, in their order. Past five, the first four stay
+buttons and the rest are listed under *More actions*, run with
+*Apply*. An action with `confirm` asks first. An action receives a plain queryset of the chosen rows —
 never the annotated list queryset — and may return nothing, a message,
 `{"message": ..., "level": ...}`, a [report](operations.md), or a DRF
 `Response`.

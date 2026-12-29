@@ -220,7 +220,9 @@
       label.textContent = empty ? t("All") : summaryOf(conditions, column);
       node.classList.toggle("is-empty", empty);
       node.title = empty ? fieldLabel(column) : describeAll(conditions, column);
-      node.setAttribute("aria-label", empty ? fieldLabel(column) : fieldLabel(column) + ": " + node.title);
+      // What it shows, after what it filters: a reader saying "All"
+      // to their voice control finds it.
+      node.setAttribute("aria-label", fieldLabel(column) + ": " + (empty ? label.textContent : node.title));
     };
 
     return node;

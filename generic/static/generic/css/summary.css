@@ -16,6 +16,33 @@
   gap: var(--space-2) var(--space-4);
 }
 
+.summary__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* In the page's header: the record's buttons, then the page's, on
+   one row while they fit; past that, the page's wrap under them rather
+   than the window scrolling sideways. */
+.page-header--record .page-header__tools {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+.page-header__tools > .summary__buttons {
+  flex: 0 0 auto;
+  max-width: 100%;
+  padding-right: var(--space-2);
+  margin-right: var(--space-1);
+  border-right: 1px solid var(--border-color);
+}
+
+.page-header__text > .summary__last {
+  margin-top: var(--space-1);
+}
+
 .summary__actions {
   display: flex;
   flex-wrap: wrap;
@@ -372,5 +399,14 @@
   .stat__value {
     margin-top: 0;
     font-size: var(--font-size-lg);
+  }
+}
+
+/* Narrow: the record's buttons on a row of their own, no divider. */
+@media (max-width: 640px) {
+  .page-header__tools > .summary__buttons {
+    padding-right: 0;
+    margin-right: 0;
+    border-right: 0;
   }
 }

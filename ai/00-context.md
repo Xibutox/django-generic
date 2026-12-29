@@ -2916,8 +2916,24 @@ announce_restart(scheduled_at=when, duration_minutes=10, is_manual=False,
   `folded` remembered in `localStorage`
   (`generic.chart.folded:<path>:<chart name>`); the drawing starts or
   resizes through the card's ResizeObserver once unfolded.
-- **The summary's top line** (`resource/detail.html` `.summary__bar`):
-  transitions, actions and the last change on one wrapping row.
+- **The summary's buttons** (`resource/detail.html`, `summary.js`
+  `toHeader`): the transitions and actions (`.summary__buttons`) move
+  into `.page-header__tools`, before the page's own buttons, and the
+  last change (`.summary__last`) under the title - one row of buttons;
+  `.page-header--record` lets the tools wrap. Without a page header
+  (or in a dialog) they stay in `.summary__bar`.
+- **A list's charts start folded** (`list_charts_folded = True` on the
+  resource puts `folded` in each list chart's config; `charts.js`
+  `foldedAtFirst`): the reader's own choice, once made, wins.
+- **The selection bar** (`datatables/selection.js`): a button per
+  choice (`.dt-selection-bar__run[data-action]`), bulk edit, compare,
+  then the actions; past `BUTTONS + 1` the rest go in the *More
+  actions* select with *Apply*.
+- **Cut columns** (`table.js` `markCutColumns`): `.dt-cut-start` /
+  `.dt-cut-end` on `.dt-layout-table` shade the edge a scrolled table
+  is cut at.
+- **Long deferred messages** (`deferred.js` `fold`): past three lines,
+  `.deferred-message__content.is-folded` and a *Show more* button.
 - **The frame**: the application's name sits in the top bar
   (`topbar_brand` block), with the navigation's button and its **pin**
   beside it — the pin is in the bar, not in the navigation, which is

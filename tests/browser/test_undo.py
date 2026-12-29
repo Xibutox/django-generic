@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import expect
 
 from example.models import Ticket
+from tests.browser.selection import run_on_selection
 
 pytestmark = pytest.mark.browser
 
@@ -76,9 +77,7 @@ def test_a_bulk_delete_comes_back_with_its_comments(tickets):
     for reference in ("SD-1001", "SD-1003"):
         row(page, reference).locator(".dt-row-check").check()
 
-    bar = page.locator(".dt-selection-bar")
-    bar.locator(".dt-selection-bar__action").select_option("delete_selected")
-    bar.get_by_role("button", name="Apply").click()
+    run_on_selection(page, "delete_selected")
     page.get_by_role("dialog").get_by_role("button", name="Delete").click()
 
     toast = page.locator(".toast").filter(has_text="deleted")
@@ -113,9 +112,7 @@ def test_an_applied_bulk_edit_is_taken_back(tickets):
     page = tickets
     before = Ticket.objects.get(reference="SD-1001").priority
     row(page, "SD-1001").locator(".dt-row-check").check()
-    bar = page.locator(".dt-selection-bar")
-    bar.locator(".dt-selection-bar__action").select_option("__bulk_edit__")
-    bar.get_by_role("button", name="Apply").click()
+    run_on_selection(page, "__bulk_edit__")
     dialog = page.get_by_role("dialog")
     line = dialog.locator(".bulk-edit__line").nth(0)
     line.locator(".bulk-edit__field").select_option("priority")

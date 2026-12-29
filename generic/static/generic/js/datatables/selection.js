@@ -34,6 +34,10 @@
   //: And the comparison of the rows ticked (generic.sites.compare).
   var COMPARE = "__compare__";
 
+  //: Actions drawn as buttons on the bar; more than one past it, and the
+  //: rest are listed under "More actions".
+  var BUTTONS = 4;
+
   /** The selection, as the endpoints take it, and where to send it. */
   function request(controller, url) {
     var selection = controller.selection;
@@ -107,7 +111,7 @@
     window.location.assign(new URL(options.url, window.location.href).pathname + "?ids=" + ids.map(encodeURIComponent).join(","));
   }
 
-  function run(controller, name) {
+  function run(controller, name, trigger) {
     var Generic = window.Generic;
 
     if (name === BULK_EDIT && window.Generic.bulkEdit) {
@@ -153,7 +157,7 @@
       var target = request(controller, controller.options.bulkActionsUrl);
       var body = Object.assign({ action: name }, target.body);
 
-      var apply = controller.slots.selection.apply;
+      var apply = trigger || controller.slots.selection.apply;
       apply.disabled = true;
 
       Generic.api
@@ -238,8 +242,9 @@
       var bar = el("div", "dt-selection-bar");
       var count = el("span", "dt-selection-bar__count");
       var across = el("button", "button--link dt-selection-bar__across");
+      var buttons = el("div", "dt-selection-bar__buttons");
       var select = el("select", "input input--sm dt-selection-bar__action");
-      var apply = el("button", "button button--sm button--primary");
+      var apply = el("button", "button button--sm");
       var clear = el("button", "button button--sm button--ghost", t("Clear selection"));
 
       bar.hidden = true;
@@ -250,36 +255,75 @@
       apply.type = "button";
       clear.type = "button";
 
-      select.setAttribute("aria-label", t("Action"));
-      select.appendChild(new Option(t("Choose an action") + "\u2026", ""));
+      buttons.setAttribute("role", "group");
+      buttons.setAttribute("aria-label", t("Actions"));
 
+      // What a selection may be used for, in order: changing its
+      // values comes first - it is what a selection is most often made
+      // for - then comparing, then the resource's actions.
+      var choices = [];
       var bulk = controller.options.bulkEdit;
-
-      // Changing the selection's values comes first: it is what a
-      // selection is most often made for.
-      if (bulk && bulk.url) {
-        select.appendChild(new Option(bulk.label + "\u2026", BULK_EDIT));
-      }
-
       var comparing = controller.options.compare;
 
+      if (bulk && bulk.url) {
+        choices.push({ name: BULK_EDIT, label: bulk.label + "\u2026", icon: "edit_note" });
+      }
+
       if (comparing && comparing.url) {
-        select.appendChild(new Option(comparing.label, COMPARE));
+        choices.push({ name: COMPARE, label: comparing.label, icon: "compare_arrows" });
       }
 
       (controller.options.bulkActions || []).forEach(function (action) {
-        select.appendChild(new Option(action.label, action.name));
+        choices.push(action);
+      });
+
+      // Each a button, where they fit; past BUTTONS, the first ones
+      // stay buttons and the rest wait in a list, run with Apply.
+      var shown = choices.length > BUTTONS + 1 ? choices.slice(0, BUTTONS) : choices;
+      var listed = choices.slice(shown.length);
+
+      shown.forEach(function (choice) {
+        var button = el(
+          "button",
+          "button button--sm dt-selection-bar__run" +
+            (choice.variant === "danger" ? " button--danger-ghost" : "")
+        );
+
+        button.type = "button";
+        button.setAttribute("data-action", choice.name);
+
+        if (choice.icon) {
+          button.appendChild(icon(choice.icon, "icon--sm"));
+        }
+
+        button.appendChild(document.createTextNode(choice.label));
+        button.addEventListener("click", function () {
+          run(controller, choice.name, button);
+        });
+        buttons.appendChild(button);
+      });
+
+      select.setAttribute("aria-label", t("More actions"));
+      select.appendChild(new Option(t("More actions") + "\u2026", ""));
+      listed.forEach(function (choice) {
+        select.appendChild(new Option(choice.label, choice.name));
       });
 
       apply.append(icon("play_arrow", "icon--sm"), document.createTextNode(t("Apply")));
+      apply.addEventListener("click", function () {
+        run(controller, select.value, apply);
+      });
+
+      if (listed.length) {
+        buttons.append(select, apply);
+      }
 
       bar.append(
         icon("check_box"),
         count,
         across,
         el("span", "dt-selection-bar__spacer"),
-        select,
-        apply,
+        buttons,
         clear
       );
 
@@ -287,6 +331,7 @@
         bar: bar,
         count: count,
         across: across,
+        buttons: buttons,
         select: select,
         apply: apply,
         clear: clear
@@ -411,10 +456,6 @@
       });
 
       slots.clear.addEventListener("click", clear);
-
-      slots.apply.addEventListener("click", function () {
-        run(controller, slots.select.value);
-      });
 
       api.on("draw", render);
     }

@@ -22,7 +22,7 @@ may change tickets.
 1. Tick rows in the table — or tick the page and *Select all N
    matching rows*: the selection is then every row the filters and the
    search match, on every page.
-2. Choose **Edit the selected …** in the selection bar, then *Apply*.
+2. Press **Edit the selected …** in the selection bar.
 3. In the dialog, add a line per field to change: the field, what to do
    to it, the value. The value is entered in the control the form uses
    for that field - a select for a choice, an autocomplete for a

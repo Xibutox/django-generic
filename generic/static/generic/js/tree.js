@@ -196,7 +196,10 @@
 
       return cell;
     });
-    headRow.appendChild(el("th", "tree-table__tools"));
+    var toolsHead = el("th", "tree-table__tools");
+
+    toolsHead.appendChild(el("span", "sr-only", t("Actions")));
+    headRow.appendChild(toolsHead);
     head.appendChild(headRow);
 
     this.body = el("tbody");
@@ -625,8 +628,12 @@
         icon(node.loading ? "progress_activity" : node.expanded ? "expand_more" : "chevron_right", node.loading ? "tree-row__spin" : "")
       );
       toggle.setAttribute("aria-label", node.expanded ? t("Fold") : t("Unfold"));
+      toggle.removeAttribute("aria-hidden");
     } else {
+      // A leaf has nothing to unfold: its place kept, out of the way
+      // of a screen reader.
       toggle.removeAttribute("aria-label");
+      toggle.setAttribute("aria-hidden", "true");
     }
 
     if (expandable) {

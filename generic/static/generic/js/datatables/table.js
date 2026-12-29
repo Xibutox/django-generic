@@ -206,6 +206,28 @@
       "dt-scroll-clipped",
       overflow > 0 && overflow < SCROLL_SLACK
     );
+    this.markCutColumns();
+  };
+
+  /*
+   * Columns cut by the box, on either side: a shade on that edge says
+   * there is more to scroll to, which a scrollbar at the foot of a long
+   * table, or none at all on a touch screen, did not.
+   */
+  GenericDataTable.prototype.markCutColumns = function () {
+    var box = this.table.parentElement;
+    var frame = box && box.parentElement;
+
+    if (!frame) {
+      return;
+    }
+
+    var hidden = box.scrollWidth - box.clientWidth;
+    var scrolled = Math.abs(box.scrollLeft);
+    var scrolls = hidden >= SCROLL_SLACK;
+
+    frame.classList.toggle("dt-cut-start", scrolls && scrolled > 1);
+    frame.classList.toggle("dt-cut-end", scrolls && scrolled < hidden - 1);
   };
 
   GenericDataTable.prototype.watchScrollBox = function () {
@@ -215,6 +237,17 @@
     };
 
     this.instance.on("draw.dt.fit column-visibility.dt.fit", fit);
+
+    if (this.table.parentElement) {
+      this.listen(
+        this.table.parentElement,
+        "scroll",
+        core.debounce(function () {
+          self.markCutColumns();
+        }, 30),
+        { passive: true }
+      );
+    }
 
     if (window.ResizeObserver && this.table.parentElement) {
       this.scrollObserver = new window.ResizeObserver(core.debounce(fit, 100));

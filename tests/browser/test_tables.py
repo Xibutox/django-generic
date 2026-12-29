@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import expect
 
 from example.models import Ticket
+from tests.browser.selection import run_on_selection
 
 LIST = "/example/ticket/"
 
@@ -142,7 +143,7 @@ def test_a_typed_relation_filter_can_hold_words(ticket_list):
 def assignee_values(page, term):
     # The search row's field, not the header's funnel.
     page.locator(
-        ".dt-filter-field__picker[aria-label='Filter Assignee']"
+        ".dt-filter-field__picker[aria-label^='Filter Assignee:']"
     ).click()
     editor = page.locator(".dt-editor")
     editor.locator(".dt-choices input[type=search]").fill(term)
@@ -183,8 +184,7 @@ def test_a_bulk_transition_says_what_was_done_and_skipped(ticket_list):
 
     bar = page.locator(".dt-selection-bar")
     expect(bar).to_contain_text("2 selected")
-    bar.locator(".dt-selection-bar__action").select_option("transition:close")
-    bar.get_by_role("button", name="Apply").click()
+    run_on_selection(page, "transition:close")
 
     dialog = page.get_by_role("dialog")
     expect(dialog).to_contain_text("Close this ticket?")
@@ -217,13 +217,14 @@ def test_a_reader_is_offered_no_add_button(page, desk, viewer, sign_in):
     page.goto(LIST)
 
     expect(references(page)).to_have_text(numbers(*range(1001, 1011)))
-    expect(page.get_by_role("link", name="Add Ticket")).to_have_count(0)
+    expect(page.get_by_role("link", name="Add ticket")).to_have_count(0)
     # Nor bulk actions to change anything: ticked rows may only be
     # compared.
     page.locator(".dt-row-check").first.check()
-    options = page.locator(".dt-selection-bar__action option")
-    expect(options).to_have_count(2)
-    expect(options.nth(1)).to_have_text("Compare the selected tickets")
+    choices = page.locator(".dt-selection-bar__run")
+    expect(choices).to_have_count(1)
+    expect(choices).to_have_accessible_name("Compare the selected tickets")
+    expect(page.locator(".dt-selection-bar__action")).to_have_count(0)
 
 
 def test_the_request_carries_only_what_the_endpoint_reads(ticket_list):
@@ -292,7 +293,7 @@ def test_the_values_past_the_first_page_load_as_the_list_scrolls(
     page.goto(LIST)
     expect(references(page)).to_have_count(10)
     page.locator(
-        ".dt-filter-field__picker[aria-label='Filter Assignee']"
+        ".dt-filter-field__picker[aria-label^='Filter Assignee:']"
     ).click()
     editor = page.locator(".dt-editor")
     values = editor.locator(".dt-choices__list")

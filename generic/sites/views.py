@@ -279,7 +279,8 @@ class ResourceListView(ResourceViewMixin, TemplateView):
         return items + [
             ToolbarItem(
                 url=resource.get_add_url(),
-                label=gettext("Add %(name)s") % {"name": resource.get_label()},
+                label=gettext("Add %(name)s")
+                % {"name": in_sentence(resource.get_label())},
                 icon="add",
                 variant="primary",
                 dialog=resource.adds_in_dialog(),
@@ -412,7 +413,7 @@ class ResourceFormView(ResourceViewMixin, TemplateView):
 
         if self.mode == "create":
             return gettext("Add %(name)s") % {
-                "name": self.resource.get_label().lower()
+                "name": in_sentence(self.resource.get_label())
             }
 
         return self.resource.get_object_label(self.object)
@@ -1054,6 +1055,15 @@ class ResourceDeleteView(GenericDeleteView):
             return ""
 
         return message_tags(offer(self.resource, self.request, captured))
+
+
+def in_sentence(label: str) -> str:
+    """A model's label inside a sentence: "Add ticket", not "Add
+    Ticket"; an acronym ("SoA", "VPN access") keeps its capitals."""
+    if len(label) > 1 and label[1].isupper():
+        return label
+
+    return label[:1].lower() + label[1:]
 
 
 __all__ = [
