@@ -110,6 +110,8 @@ class TestEveryPage(PageSweep):
             "ticket": support_desk["login"],
             "team": support_desk["front"],
             "agent": support_desk["camille"],
+            # A view of the example's own on a resource's record.
+            "customer": customer,
             # The ISO apps, from their demo data.
             **iso_records,
         }
