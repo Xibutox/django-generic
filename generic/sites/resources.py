@@ -803,6 +803,16 @@ class ModelResource(PagesMixin, DeferredMessagesMixin):
 
         return not refused_delete(self, request, obj)
 
+    def refused_deletions(self, request: Any, queryset: QuerySet) -> int:
+        """How many records of ``queryset`` ``has_delete_permission(
+        request, obj)`` refuses: what a bulk delete or restore checks
+        record by record, as the record's own Delete does."""
+        return sum(
+            1
+            for instance in queryset
+            if not self.has_delete_permission(request, instance)
+        )
+
     def unlocked(
         self, request: Any, queryset: QuerySet, delete: bool = False
     ) -> QuerySet:
@@ -2288,6 +2298,14 @@ class ModelResource(PagesMixin, DeferredMessagesMixin):
         from generic.sites.locks import delete_refusal
         from generic.trash import in_trash
 
+        # What the record's own Delete refuses, the selection refuses
+        # too: the rules of has_delete_permission(request, obj) hold
+        # whether one record is deleted or fifty.
+        refused = self.refused_deletions(request, queryset)
+
+        if refused:
+            return {"level": "error", "message": permission_refusal(refused)}
+
         # A locked record stays, and so does the rest of the selection:
         # the answer says how many stood in the way.
         held = (
@@ -2670,6 +2688,16 @@ class ModelResource(PagesMixin, DeferredMessagesMixin):
         """The trash's: the selected records, back where they were."""
         from generic.trash import restore
 
+        # Putting a record back is undoing its deletion: whoever may not
+        # delete it may not restore it either.
+        refused = self.refused_deletions(request, queryset)
+
+        if refused:
+            return {
+                "level": "error",
+                "message": permission_refusal(refused, restore=True),
+            }
+
         count = 0
 
         with transaction.atomic():
@@ -2773,3 +2801,24 @@ def _preferences_for(request: Any) -> Any:
     request._generic_preferences = preferences
 
     return preferences
+
+
+def permission_refusal(count: int, restore: bool = False) -> str:
+    """Why nothing of a selection was deleted - or restored: ``count``
+    of its records are not the reader's to delete."""
+    if restore:
+        return ngettext(
+            "Nothing was restored: you may not delete %(count)s of the "
+            "selected records, so you may not restore it.",
+            "Nothing was restored: you may not delete %(count)s of the "
+            "selected records, so you may not restore them.",
+            count,
+        ) % {"count": count}
+
+    return ngettext(
+        "Nothing was deleted: you may not delete %(count)s of the "
+        "selected records.",
+        "Nothing was deleted: you may not delete %(count)s of the "
+        "selected records.",
+        count,
+    ) % {"count": count}

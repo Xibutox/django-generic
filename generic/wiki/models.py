@@ -794,6 +794,29 @@ def _address_pattern(kind: str) -> str:
     return re.escape(sample).replace("4242", rf"(?P<{kind}>\d+)")
 
 
+def uploads_named_in(text: str | None) -> list[tuple[str, int]]:
+    """Every upload whose address ``text`` holds, anywhere - in an
+    attribute or as plain words - as ``(kind, id)``, once each.
+
+    Wider than :func:`attachments_in` on purpose: a page grants reading
+    whatever address it holds (:func:`generic.wiki.access.may_open`).
+    """
+    if not text:
+        return []
+
+    addresses = "|".join(_address_pattern(kind) for kind in ("image", "file"))
+    found: list[tuple[str, int]] = []
+
+    for match in re.finditer(addresses, text):
+        kind = "image" if match.group("image") else "file"
+        key = (kind, int(match.group(kind)))
+
+        if key not in found:
+            found.append(key)
+
+    return found
+
+
 def attachments_in(html: str | None) -> list[dict[str, Any]]:
     """The uploads ``html`` links to or shows, in order, once each."""
     if not html:

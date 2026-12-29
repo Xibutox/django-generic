@@ -121,6 +121,8 @@ The format is [Keep a Changelog](https://keepachangelog.com).
   address.
 
 ### Fixed
+- `seed_example` no longer fails on a database never seeded (the wiki
+  step shadowed its users); a test runs it on an empty database.
 - A cell emptied in a grid or an outline is cleared: a date, number or
   relation that may be null took the control's `""` as an invalid
   value ("Date has wrong format"); it is now `null`, as in the form.
@@ -131,6 +133,15 @@ The format is [Keep a Changelog](https://keepachangelog.com).
   least one (docs/outlines.md).
 
 ### Security
+- A wiki page is saved only naming images and files its writer may
+  open: a page grants reading what it shows, so naming an upload of a
+  private wiki - in an image, a link or plain text - opened it to the
+  writer, the page's readers and, through a public link, anyone. The
+  API answers 400 on `content`; an archive doing so is refused.
+- *Delete selected* and the trash's *Restore* ask
+  `has_delete_permission(request, obj)` of every record, as the
+  record's own *Delete* does: a selection holding one the reader may
+  not delete is left as it was, and the answer says how many.
 - An image or a file of the wiki is read by the readers of the wiki
   it was uploaded into - or of a page showing it - instead of by
   anyone signed in who knew its number. Migration 0009 gives each
